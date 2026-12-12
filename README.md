@@ -1,39 +1,31 @@
 # Idle Master Rust
 
-[Downloads](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Offline guide](GUIDE.md#english) · [Français](README.fr.md) · [Build from source](#build-and-verify)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Français](README.fr.md)
 
-**Find Steam games with card drops left and run them one at a time.** Idle Master reads your badges, skips private games and moves on when a counter stalls. It works independently of the C# edition on Windows, macOS and Linux. Steam decides when cards drop.
+Idle Master checks your Steam badges for games that still have trading cards left. It tells Steam you’re playing one of those games at a time, without downloading or opening the game itself. Keep the Steam client running.
 
-[![Idle Master Rust · Steam library](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/preview.png)](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4)
+## First run
 
-[Watch the 25-second walkthrough](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4) · French captions, simulated library, no audio.
+Sign in with Steam Guard or use your saved session. Click **Read badges**. Pick a game, choose **Select only this game**, then **Start**. The bottom bar shows which game is active and how long its counter has stayed the same.
 
-## Try it on one game
+If you already have another game open, Idle Master warns you and continues by default. It skips private games.
 
-1. **Install.** Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. Portable archives and a Linux AppImage are also available. Check the SHA-256 sum and follow the [platform guide](GUIDE.md#english).
-2. **Connect.** Open Steam on this computer. Use the Steam Guard QR code or a saved session, then read the badges. You can browse without starting a game. Saving your session is optional.
-3. **Choose.** Search by name or AppID, select a cover, then **Select only this game**. Check the selection before clicking **Start**. Use **Stop** to end the pass.
-4. **Check the result.** A badge going from 5 to 3 suggests two drops. Check **Statistics** and the Steam inventory for new cards from that game. A smaller counter alone cannot confirm receipt.
+## Why does it still say “4 remaining”?
 
-## What each screen does
+That number comes from the Steam badge. Playtime can go up while the badge stays at four. Steam decides when to award a card.
 
-| Screen | What to look for |
-| --- | --- |
-| Library | Filter installed or uninstalled games. Search covers across every page. |
-| Queue | Review the order, move a game to the front or skip the current one. Other running games trigger a warning by default. |
-| Statistics | Compare badge decreases with new inventory cards. Optional history keeps daily totals for 30 days. |
-| Diagnostics | Check files before signing in. During a pass, see why a title was skipped, stalled or has an unknown count. |
-| Settings | Choose a language, rotation delay and whether to load badges or resume a saved queue at startup. |
+With another game waiting, Idle Master moves on after an hour without a change on the default Balanced profile. A drop from four to three resets the timer. **Diagnostics** shows why the queue moved on. **Statistics** shows whether a new card appeared in your inventory.
 
-**When a counter stalls**, Balanced starts at one hour. Quiet waits two hours. Large library starts at 30 minutes. Use a fixed three minutes for the [two-game test](GUIDE.md#verify-cards-and-rotation). A decrease resets the timer. Changing the delay affects the queue, not Steam’s drop rate.
+To watch a rotation without waiting an hour, [try two games with a three-minute timer](GUIDE.md#verify-cards-and-rotation). This shortens the wait between games without speeding up drops.
 
-## Current test build
+## Installation
 
-**2.0.0-rc.5** is available as the **IdleMaster-release** artifact of a successful [branch workflow](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). GitHub requires sign-in and retains these builds for 14 days. Windows and Linux builds are unsigned. The macOS build has an ad hoc signature and is not notarized. [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
+Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu x64 DEB. The [installation guide](GUIDE.md#english) also covers portable builds, Linux AppImage and checksum verification.
 
-## Project and credits
+For **2.0.0-rc.5**, sign in to GitHub and download **IdleMaster-release** from a [successful test run](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Test downloads expire after 14 days. Windows and Linux builds are unsigned. The macOS build is not notarized.
 
-Idle Master Rust is an independent Rust and Tauri rewrite inspired by [Idle Master Extended by Jonas Nilson](https://github.com/jonas-med-ett-s/idle_master_extended) and [Idle Master by jshackles](https://github.com/jshackles/idle_master). Development began on the [Windows fork](https://github.com/asalemo/idle_master_extended_updated/tree/rewrite/rust). This project keeps its [GPL version 2 license](LICENSE). The Steamworks runtime is supplied by Valve under separate terms. The downloads include third-party notices. The project is unaffiliated with Valve.
+<details>
+<summary>Build from source, command-line usage and session storage</summary>
 
 ## Build and verify
 
@@ -171,3 +163,9 @@ After the worker exits, the queue waits three seconds before the next game. If t
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. Verify deliveries separately in your Steam inventory. No rate history is persisted.
 
 Use `--inventory` with `queue --run` for in-memory checks against Steam Community inventory 753, context 6. The engine requires a complete baseline, a badge decrease and a new trading card asset for that game. The check is bounded to six pages of up to 2,000 items. Invalid data, a rate limit or a timeout leaves the drop unconfirmed and disables further inventory checks for that pass. No trade or purchase is initiated.
+
+</details>
+
+## Project and credits
+
+Idle Master Rust is an independent Rust and Tauri rewrite inspired by [Idle Master Extended by Jonas Nilson](https://github.com/jonas-med-ett-s/idle_master_extended) and [Idle Master by jshackles](https://github.com/jshackles/idle_master). Development began on the [Windows fork](https://github.com/asalemo/idle_master_extended_updated/tree/rewrite/rust). This project keeps its [GPL version 2 license](LICENSE). The Steamworks runtime is supplied by Valve under separate terms. The downloads include third-party notices. The project is unaffiliated with Valve.
