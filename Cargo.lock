@@ -901,6 +901,7 @@ dependencies = [
  "rpassword",
  "scraper",
  "serde_json",
+ "sha2",
  "steamworks",
  "tempfile",
  "windows-sys 0.61.2",

@@ -6,6 +6,7 @@ mod session_sources;
 use auth::Source;
 mod badges;
 mod game;
+mod insights;
 mod inventory;
 mod queue;
 mod worker;
@@ -155,6 +156,12 @@ fn run() -> Result<()> {
                 return Err(USAGE);
             }
             queue::enable_inventory();
+            &flags[1..]
+        } else {
+            flags
+        };
+        let flags = if flags.first().is_some_and(|s| s == "--policy") {
+            insights::configure()?;
             &flags[1..]
         } else {
             flags

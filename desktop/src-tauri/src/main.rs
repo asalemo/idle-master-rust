@@ -113,6 +113,7 @@ async fn execute(
     remember: bool,
     minutes: u16,
     inventory: Option<bool>,
+    policy: Option<Value>,
     notification: Option<String>,
     events: Channel<Value>,
     window: WebviewWindow,
@@ -138,6 +139,12 @@ async fn execute(
     let flag = recovery_flag(source, &action, recovery.as_deref())?;
     let fresh = session == "new";
     let memory = session == "memory";
+    let policy = policy
+        .filter(|_| matches!(action.as_str(), "run" | "preview" | "diagnose"))
+        .map(|v| v.to_string());
+    if policy.as_ref().is_some_and(|s| s.len() >= 2_000_000) {
+        return Err("Paramètres invalides.".into());
+    }
     let inventory = inventory == Some(true) && action == "run";
     let notification = notification.filter(|_| inventory);
     let app = window.app_handle().clone();
@@ -180,6 +187,9 @@ async fn execute(
             if inventory {
                 cmd.arg("--inventory");
             }
+            if policy.is_some() {
+                cmd.arg("--policy");
+            }
             cmd.args(flag);
         }
         let mut child = cmd
@@ -188,6 +198,16 @@ async fn execute(
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| "Moteur introuvable. Relancez la compilation.")?;
+        if let Some(options) = policy
+            && !child
+                .stdin
+                .as_mut()
+                .is_some_and(|p| writeln!(p, "{options}").is_ok())
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Paramètres invalides.".into());
+        }
         if action == "run"
             && !child
                 .stdin

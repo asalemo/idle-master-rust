@@ -1,3 +1,4 @@
+use crate::insights;
 use crate::{
     Result,
     auth::Source,
@@ -438,6 +439,21 @@ pub fn start_with(
     let (web, mut items, _) = badges::scan_with(false, value)?;
     let sales = badges::separate_sales(&mut items);
     let private = privacy(&web)?;
+    let policy = insights::options();
+    let scope = insights::scope(web.id);
+    if live
+        && policy["scope"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty() && s != scope)
+    {
+        return Err("Steam session changed. Refresh badges.");
+    }
+    let hits = if !live && !diagnose {
+        insights::reuse(&mut items, &private, policy, &scope, insights::now())
+    } else {
+        insights::Cache::new()
+    };
+    let mut counters = hits.clone();
     let installed = UI
         .load(Ordering::Relaxed)
         .then(crate::activity::installed)
@@ -473,7 +489,14 @@ pub fn start_with(
         resolved,
         deferred,
     } = verify_counts(&mut items, &private, selection.as_ref(), diagnose, |id| {
-        inspect_paced(&web, id)
+        let result = inspect_paced(&web, id)?;
+        if policy["cache"] == true
+            && !live
+            && let Some(n) = result.0
+        {
+            counters.insert(id, (n, insights::now()));
+        }
+        Ok(result)
     })?;
     if STOP.load(Ordering::Relaxed) {
         return Err("Stopped");
@@ -505,6 +528,9 @@ pub fn start_with(
         );
         if current != Some(n) {
             reconcile(&mut queue, id, current);
+            if let Some(b) = items.get_mut(&id) {
+                b.remaining = current;
+            }
             event(json!({"type":"verified","id":id,"expected":n,"count":current}));
         }
     }
@@ -522,7 +548,9 @@ pub fn start_with(
         }
         let games = cards_for_ui(&queue, &items, installed.as_ref());
         event(
-            json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format,"checked":checked,"resolved":resolved,"deferred":deferred,"sales":sales}),
+            json!({"type":"plan","games":games,"scope":scope,"cached":hits.len(),"counters":counters,
+            "publicIds":items.iter().filter(|(id,b)|!private.contains(id) && b.remaining!=Some(0)).map(|(&id,_)|id).collect::<Vec<_>>(),
+            "boosters":insights::boosters(&items,&private,&hits),"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format,"checked":checked,"resolved":resolved,"deferred":deferred,"sales":sales}),
         );
     }
     let checkpoint = recovery_plan(mode, Store::Saved(web.id), &queue, live)?;
@@ -562,6 +590,9 @@ trait Engine {
     }
     fn public(&self, id: u32) -> Result<bool>;
     fn count(&self, id: u32) -> Result<Option<u32>>;
+    fn sample(&self, id: u32) -> Result<(Option<u32>, Option<insights::Playtime>)> {
+        Ok((self.count(id)?, None))
+    }
     fn launch(&self, id: u32) -> Result<Option<Self::Handle>>;
     fn wait(&self, handle: &mut Self::Handle, delay: Duration) -> Result<bool>;
     fn now(&self) -> Duration;
@@ -667,6 +698,9 @@ impl Engine for Steam<'_> {
     fn count(&self, id: u32) -> Result<Option<u32>> {
         self.0.count(id)
     }
+    fn sample(&self, id: u32) -> Result<(Option<u32>, Option<insights::Playtime>)> {
+        self.0.sample(id)
+    }
     fn transition(&self) -> bool {
         for _ in 0..12 {
             if self.cancelled() {
@@ -736,10 +770,10 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
 fn drive_with(
     engine: &impl Engine,
     queue: Plan,
-    timeout: Duration,
+    default_timeout: Duration,
     checkpoint: Option<Store>,
 ) -> Result<()> {
-    let interval = (timeout / 3).clamp(Duration::from_secs(30), Duration::from_secs(300));
+    let mode = insights::profile();
     let mut stalled = 0;
     let mut finished = 0;
     let mut previous = None;
@@ -797,7 +831,10 @@ fn drive_with(
                 continue;
             }
         }
-        let Some(mut cards) = engine.count(app)? else {
+        let (initial, playtime) = engine.sample(app)?;
+        let mut clock = insights::Watch::default();
+        clock.observe(playtime, Duration::ZERO, false);
+        let Some(mut cards) = initial else {
             event(json!({"type":"skip","id":app,"reason":"unknown"}));
             println!("AppID {app}: counter unavailable, skipped");
             continue;
@@ -805,13 +842,13 @@ fn drive_with(
         if cards != expected {
             event(json!({"type":"mismatch","id":app,"expected":expected,"count":cards}));
         }
-        if cards == 0 {
-            event(json!({"type":"skip","id":app,"reason":"complete"}));
-            continue;
-        }
         if !engine.public(app)? {
             event(json!({"type":"skip","id":app,"reason":"private"}));
             println!("Skipped newly private game");
+            continue;
+        }
+        if cards == 0 {
+            event(json!({"type":"skip","id":app,"reason":"complete"}));
             continue;
         }
         if engine.cancelled() {
@@ -843,11 +880,29 @@ fn drive_with(
             start
         };
         low = low.min(cards);
-        event(json!({"type":"started","id":app,"count":cards,"idle":(start-changed).as_secs()}));
+        let stats = &insights::options()["pace"][app.to_string()];
+        let past_seconds = stats[0].as_u64().unwrap_or_default().min(31_536_000);
+        let past_drops = stats[1].as_u64().unwrap_or_default().min(10000);
+        let limit = |elapsed: Duration, n: u64| {
+            insights::timeout(
+                mode,
+                default_timeout,
+                past_seconds + elapsed.as_secs(),
+                past_drops + n,
+            )
+        };
+        let mut timeout = limit(prior, earned);
+        event(
+            json!({"type":"started","id":app,"count":cards,"timeout":timeout.as_secs(),"playMinutes":playtime.map(|p|p.0),"idle":(start-changed).as_secs()}),
+        );
         let mut unconfirmed = 0;
         let mut retry_inventory = false;
         loop {
             let elapsed = engine.now().saturating_sub(changed);
+            let interval = (timeout / 3).clamp(
+                Duration::from_secs(30),
+                Duration::from_secs(if mode == "quiet" { 600 } else { 300 }),
+            );
             let mut remaining = interval.min(timeout.saturating_sub(elapsed));
             loop {
                 let slice = if engine.watch_activity() {
@@ -885,7 +940,7 @@ fn drive_with(
                 println!("Game became private. Rotating.");
                 break;
             }
-            let reading = engine.count(app)?;
+            let (reading, playtime) = engine.sample(app)?;
             if !engine.wait(&mut handle, Duration::ZERO)? {
                 return Ok(());
             }
@@ -895,6 +950,7 @@ fn drive_with(
                 break;
             };
             let now = engine.now();
+            let progress = current < low;
             if current != cards {
                 println!(
                     "AppID {app}: {cards} -> {current} after {} s",
@@ -911,13 +967,18 @@ fn drive_with(
             }
             let elapsed = now.saturating_sub(start);
             let session = active + elapsed;
+            if progress {
+                timeout = limit(prior + elapsed, earned);
+            }
+            let state = clock.observe(playtime, elapsed, progress);
             println!(
                 "Observed drops: {earned} this game ({:.2}/h), {drops} this pass ({:.2}/h)",
                 rate(earned, prior + elapsed),
                 rate(drops, session)
             );
             event(
-                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"seconds":session.as_secs(),"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
+                json!({"type":"reading","id":app,"count":cards,"timeout":timeout.as_secs(),
+                "gameSeconds":(prior+elapsed).as_secs(),"clock":state,"playMinutes":playtime.map(|v|v.0),"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"seconds":session.as_secs(),"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
             );
             // A final card can reach the inventory just after its badge changes.
             // In that case make one bounded retry before leaving the game.

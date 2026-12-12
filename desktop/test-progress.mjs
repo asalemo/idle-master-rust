@@ -24,3 +24,32 @@ for (let i = 1; i <= 800; i++) add(9000 + i * 30, 3 + Math.floor(i / 2))
 assert.ok(samples.length <= 242)
 assert.equal(etaSeconds(samples, 5), 300)
 console.log('History retention, active-time estimates and idle windows passed')
+
+import { cleanCache, forPlan, policyFor, summary, learn, deferred } from './src/strategy.js'
+
+const timestamps = { '2026-12-06': 50, '2026-12-07': 2, '2026-12-12': 3, '2026-12-13': 5 }
+assert.deepEqual(summary(timestamps, today), { today: 3, week: 5 })
+assert.deepEqual(summary(timestamps, new Date(2026, 11, 13)), { today: 5, week: 10 })
+assert.deepEqual(summary(timestamps, new Date(2026, 11, 14)), { today: 0, week: 0 })
+const now = Math.floor(Date.now() / 1000)
+const first = learn(undefined, 4, 180, 0, true, now)
+const second = learn(first, 4, 180, 0, true, now)
+assert.ok(!deferred(first, 4, now))
+assert.ok(deferred(second, 4, now))
+assert.ok(!deferred(second, 3, now))
+assert.ok(!deferred(second, 4, now + 86400))
+assert.deepEqual(learn(first, 3, 300, 1, true, now), [480, 1, 0, 3, now])
+const scope = 'a'.repeat(64)
+const cache = cleanCache({ scope, token: 'discard', counters: {
+  1: [4, now], 2: [0, now - 600], 3: [0, now + 1], 4: ['invalid', now], bad: [0, now],
+}, history: {1: second, 2: first} }, now)
+assert.deepEqual(cache, {scope, counters: {1:[4, now]}, history: {1: second, 2: first}})
+const live = forPlan(cache, {scope, publicIds:[1,3], games:[{id:3,count:4}]}, true, now)
+assert.deepEqual(live, {scope, history:{1:second}, counters:{}})
+assert.deepEqual(forPlan(cache, {scope:'b'.repeat(64), games:[{id:1,count:4}]}, false, now).history, {})
+assert.deepEqual(policyFor('run', 'large', live, true, false).pace, {1:[360,0]})
+for(const [action,enabled,automatic] of [['run',true,false],['diagnose',true,false],['preview',false,false],['preview',true,true]]) {
+  assert.deepEqual(policyFor(action, 'balanced', cache, enabled, automatic).counters, {})
+}
+assert.deepEqual(policyFor('preview','quiet',cache,true,false).counters, {1:[4,now]})
+console.log('Scoped cache, cooldown, profile inputs and calendar boundaries passed')

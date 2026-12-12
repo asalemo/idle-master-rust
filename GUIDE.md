@@ -6,7 +6,7 @@
 
 ### Installation
 
-Sur la [page des versions](https://github.com/asalemo/idle-master-rust/releases), choisissez un seul paquet adapté à votre système. Comparez son empreinte au fichier `SHA256SUMS.txt` avec `Get-FileHash` sous Windows, `shasum -a 256` sous macOS ou `sha256sum` sous Linux. Cette version de test n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
+Pour cette branche, connectez-vous à GitHub et extrayez **IdleMaster-release** depuis les [contrôles réussis](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Choisissez le paquet adapté à votre système. Comparez son empreinte au fichier `SHA256SUMS.txt` avec `Get-FileHash` sous Windows, `shasum -a 256` sous macOS ou `sha256sum` sous Linux. Cette version de test n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
 
 **Installation classique**
 
@@ -23,6 +23,8 @@ Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 - **Linux x64** — extrayez avec `tar -xzf` pour conserver les droits d’exécution. Dans une session graphique avec WebKitGTK 4.1, lancez `./idle-master-desktop` depuis le dossier extrait. Laissez le moteur et `libsteam_api.so` dans ce dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
+
+**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.0.0-rc.5-linux-x64.AppImage` puis `./IdleMaster-2.0.0-rc.5-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
 
 ### Langue, affichage et mises à jour
 
@@ -54,13 +56,22 @@ Choisissez **Diagnostics** sur l’écran de connexion. L’application contrôl
 4. Après 180 secondes actives sans changement, **Diagnostics** doit indiquer la rotation. Une baisse remet le délai à zéro. Une pause suspend le chronomètre. L’estimation de durée utilise les deux dernières heures actives et demande au moins trois baisses dans cette période.
 5. Notez le jeu, les compteurs avant et après, les nouvelles cartes visibles dans Steam, l’heure de rotation et le jeu suivant. Remettez **1 h** après le test. Une rotation sans carte ne confirme aucune attribution.
 
-**Arrière-plan.** Le bouton de réduction masque la fenêtre après création de l’icône. Utilisez son menu pour rouvrir ou quitter. Relancer le programme réaffiche aussi la fenêtre. Fermer normalement termine le passage. Le démarrage à la connexion ouvre uniquement l’application. Il ne valide aucune session et ne lance aucun jeu.
+**Arrière-plan.** Le bouton de réduction masque la fenêtre après création de l’icône. Utilisez son menu pour rouvrir ou quitter. Relancer le programme réaffiche aussi la fenêtre. Fermer normalement termine le passage. Par défaut, le démarrage à la connexion ouvre uniquement l’application. La reprise à l’ouverture est un choix distinct.
 
 **Données locales.** L’historique facultatif regroupe uniquement les totaux quotidiens confirmés sur cet appareil, tous comptes confondus. Désactivez-le ou utilisez **Effacer l’historique** pour le supprimer. Les journées de plus de 30 jours sont écartées à l’ouverture ou à la prochaine écriture. Les notifications omettent les jeux et le compte. Le système peut les conserver. L’inventaire reste en mémoire pendant le passage.
 
+### Rotation et statistiques
+
+1. Dans **Réglages → Profil de rotation**, **Équilibré** démarre à 60 min. **Grande bibliothèque** commence à 30 min et active le tri par rendement. Après avoir observé une baisse totale d’au moins deux cartes pour ce jeu, le moteur attend deux fois le temps actif moyen par carte, arrondi à la minute supérieure. Il reste entre 30 et 120 min en mode équilibré ou entre 15 et 45 min en grande bibliothèque. **Tranquille** attend 2 h. Modifier le délai choisit le mode fixe. Le bandeau du jeu affiche la limite appliquée.
+2. **Diagnostics** lit le temps de jeu sur le badge en même temps que le compteur. Une durée inchangée sur plusieurs relevés pendant 15 min, ou 65 min pour un affichage à l’heure près, est un indice. Steam peut retarder la mise à jour. Une valeur indisponible ne prouve aucun blocage et ne déclenche pas la rotation.
+3. Pour vérifier le report, sélectionnez un jeu, fixez **3 min** et laissez deux passages se terminer sans baisse. Relancez le même jeu entre les passages. Le jeu reste visible et sort de la sélection pour 24 h. Utilisez **Réessayer maintenant** ou réintégrez-le individuellement. Une baisse remet les tentatives à zéro. Un saut manuel ne compte pas.
+4. **Statistiques** distingue les baisses de compteur des cartes vues dans l’inventaire. Les totaux du jour et de la semaine depuis lundi utilisent l’heure locale et les réceptions observées depuis l’ouverture ou enregistrées sur cet appareil. Le rythme horaire du passage exclut les pauses. **Boosters possibles** liste les jeux non privés dont le compteur vérifié est à zéro. Recherchez un titre ou un AppID. Seul [Steam](https://steamcommunity.com/tradingcards/faq/?l=french) confirme l’éligibilité.
+5. Le **Cache local des badges** est désactivé par défaut. Activez-le puis actualisez deux fois dans les 10 min. Les compteurs individuels réutilisés pour des lignes ambiguës sont indiqués dans Diagnostics. **Vérifier les compteurs**, la reprise automatique et le lancement utilisent des données fraîches. Les AppID, durées, baisses, tentatives et dernier compteur associés à une empreinte de compte restent utilisables 24 h. Les données expirées sont écartées à la lecture. Désactiver le cache efface la copie locale. Sans cache, l’apprentissage et les reports restent en mémoire uniquement.
+6. Pour essayer **Reprendre à l’ouverture**, mémorisez la session Rust et activez la sauvegarde de la file. Après un arrêt manuel, cochez à nouveau la reprise automatique, puis rouvrez l’application. Elle valide le compte et la sélection sauvegardée. Cliquez sur **Annuler** pendant les 10 s ou laissez démarrer la file. Sans sauvegarde valide, aucun jeu ne démarre. **Arrêter** désactive la reprise automatique.
+
 ### Sessions et compteurs
 
-1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage.
+1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage sauf si vous demandez la reprise automatique.
 2. Steam vérifie la session choisie à la lecture. Si elle est absente ou refusée, sélectionnez une autre source, le QR code ou la saisie manuelle. L’application ne change jamais de source en cas d’erreur. Le bouton **Arrêter** interrompt la lecture.
 3. Après la liste, la barre de progression indique les contrôles individuels. L’application espace les requêtes et vérifie automatiquement jusqu’à 24 compteurs incomplets de jeux non privés. Dans **Diagnostics**, consultez les compteurs confirmés, ceux encore inconnus et les vérifications différées. **Vérifier les compteurs** effectue une passe complète.
 4. Seuls les nombres confirmés entrent dans le total. Un zéro écarte le jeu. Un compteur illisible reste inconnu. Au démarrage, seuls les compteurs manquants de la sélection sont revérifiés avant la mise en file.
@@ -69,17 +80,17 @@ Choisissez **Diagnostics** sur l’écran de connexion. L’application contrôl
 
 **Mémoriser sur cet appareil** est facultatif. Sans cette option, changer de session ou fermer l’application efface la session temporaire. Avec cette option, la session validée est protégée par le système. **Réglages → Oublier la session** demande confirmation puis supprime la session Rust et sa file locale. Cela ne révoque pas la session chez Steam. Les diagnostics sont en mémoire et ne contiennent aucun secret. Les préférences sont locales.
 
-**Conserver la file en cas d’interruption** est désactivé par défaut et nécessite une session mémorisée. Activez cette option, démarrez, sautez un jeu, puis arrêtez pendant le second. Relisez la liste dans le même mode. **Restaurer la file** charge la sélection pour vérification. Seul **Reprendre** démarre le passage. Les compteurs de temps et les statistiques redémarrent à zéro.
+**Conserver la file en cas d’interruption** est désactivé par défaut et nécessite une session mémorisée. Activez cette option, démarrez, sautez un jeu, puis arrêtez pendant le second. Relisez la liste dans le même mode. **Restaurer la file** charge la sélection pour vérification. En mode manuel, **Reprendre** démarre le passage. Les compteurs de temps et les statistiques redémarrent à zéro.
 
 En mode réel, le coffre contient le numéro de compte, la date et les AppID restants. La reprise est possible pendant 24 h après la dernière transition. L’expiration interdit la reprise sans effacement immédiat. Un nouveau passage remplace la sauvegarde. Terminer la file, désactiver la reprise ou choisir **Effacer la file sauvegardée** la supprime. La reprise est indisponible en session temporaire et avec la source C#.
 
-Si un autre jeu est détecté, la pause automatique peut suspendre le passage. La durée de la pause ne compte pas pour la rotation. À la reprise, le délai continue si le compteur est inchangé. Un changement du compteur relance le délai complet. **Diagnostics → Vérifier les compteurs** permet de contrôler les badges non résolus. Si la confidentialité ne peut pas être vérifiée ou si la session a expiré, le passage s’arrête. Vérifiez la connexion, puis relisez les badges. L’application ne reprend jamais seule après un plantage.
+Si un autre jeu est détecté, la pause automatique peut suspendre le passage. La durée de la pause ne compte pas pour la rotation. À la reprise, le délai continue si le compteur est inchangé. Un changement du compteur relance le délai complet. **Diagnostics → Vérifier les compteurs** permet de contrôler les badges non résolus. Si la confidentialité ne peut pas être vérifiée ou si la session a expiré, le passage s’arrête. Vérifiez la connexion, puis relisez les badges. La reprise automatique nécessite votre accord préalable.
 
 ## English
 
 ### Installation
 
-On the [releases page](https://github.com/asalemo/idle-master-rust/releases), choose one package for your system. Compare its hash with `SHA256SUMS.txt` using `Get-FileHash` on Windows, `shasum -a 256` on macOS or `sha256sum` on Linux. This release candidate has no verified publisher signature. Follow your system’s security policy.
+For this branch, sign in to GitHub and extract **IdleMaster-release** from a [successful workflow](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Choose one package for your system. Compare its hash with `SHA256SUMS.txt` using `Get-FileHash` on Windows, `shasum -a 256` on macOS or `sha256sum` on Linux. This release candidate has no verified publisher signature. Follow your system’s security policy.
 
 **Install the application**
 
@@ -102,6 +113,8 @@ If the installation is incomplete, extract everything together and choose **Chec
 Choose any of ten languages using the gear icon. The interface switches immediately. Above 100 games, the arrows change the page. Search, select matches and totals still cover the whole list. Click the current game in the bottom bar to return to its page.
 
 Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This release candidate uses manual downloads. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
+
+**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.0.0-rc.5-linux-x64.AppImage`, then `./IdleMaster-2.0.0-rc.5-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
 
 ### Diagnostics without signing in
 
@@ -127,22 +140,31 @@ Choose **Diagnostics** on the sign-in screen. It checks the bundled files, reada
 4. After 180 active seconds without a change, **Diagnostics** should show the rotation. A decrease resets the timer. Pauses suspend it. The estimate uses the last two active hours and requires at least three drops during that time.
 5. Record the game, before and after counts, new cards visible in Steam, rotation time and next game. Restore **1 h** after testing. Rotation without a new card does not confirm delivery.
 
-**Background operation.** The tray button hides the window after creating the icon. Restore or quit from its menu. Relaunching the program also restores it. Closing the window normally ends the pass. Login startup opens only the application and never signs in or starts games.
+**Background operation.** The tray button hides the window after creating the icon. Restore or quit from its menu. Relaunching the program also restores it. Closing the window normally ends the pass. Login startup only opens the application by default. Resume on open is a separate choice.
 
 **Local data.** Optional history stores daily confirmed totals across all accounts on this device. Disable it or use **Clear history** to delete it. Days outside the last 30 calendar days are removed on startup or the next write. Notifications omit account and game names. Your operating system may retain them. Inventory data stays in memory during the pass.
 
 ### Saved sessions and counters
 
-Windows suggests the saved Rust session if the file exists, or **C# 1.12** if only that file exists. The C# source is read-only. On macOS and Linux a preference remembers previous use of a saved session without unlocking the vault at startup. Check the source, then choose **Read badges** to validate it with Steam. If it is missing or rejected, choose another source, QR code or manual entry. No other source is tried automatically.
+Windows suggests the saved Rust session if the file exists, or **C# 1.12** if only that file exists. The C# source is read-only. On macOS and Linux a preference remembers previous use of a saved session without unlocking the vault at startup unless you opt into automatic recovery. Check the source, then choose **Read badges** to validate it with Steam. If it is missing or rejected, choose another source, QR code or manual entry. No other source is tried automatically.
 
 After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks up to 24 non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
+
+### Rotation and statistics
+
+1. In **Settings → Rotation profile**, **Balanced** starts at 60 min. **Large library** starts at 30 min and selects yield sorting. After observing at least two drops for a game, the engine waits twice its mean active time per card, rounded up to a minute and limited to 30–120 min or 15–45 min respectively. **Quiet** waits 2 h. Changing the delay selects fixed mode. The footer shows the applied limit.
+2. **Diagnostics** reads Steam playtime alongside the badge. Several unchanged readings over 15 min, or 65 min for whole hours, are a hint. Steam updates can lag. Missing or unchanged playtime never causes rotation by itself.
+3. To test deferral, select one game, set **3 min**, and complete two passes with no drops, starting it again between passes. It stays visible but leaves the selection for 24 h. Choose **Retry now** or add the game individually. Progress resets attempts. Manual skips do not count.
+4. **Statistics** separates badge decreases from new inventory cards. Today and week since Monday use local time and receipts since launch or saved on this device. The hourly rate excludes pauses. **Possible booster packs** lists non-private games with explicit zero counts. Search by name or AppID. Only [Steam](https://steamcommunity.com/tradingcards/faq/) confirms eligibility.
+5. **Local badge cache** defaults to off. Enable it and refresh twice within 10 min. Diagnostics shows reused individual counts for ambiguous rows. **Check counters**, automatic recovery and live starts always get fresh data. AppIDs, durations, drops, attempts and last counts linked to an account fingerprint are usable for 24 h. Expired data is discarded on read. Disabling the cache erases the stored copy. Without it, learning and deferrals last only in memory.
+6. To test **Resume on open**, remember a Rust session and enable queue saving. After a manual stop, re-enable automatic recovery and reopen the app. It verifies the account and saved selection. Choose **Cancel** within 10 s or let the pass begin. Without a valid snapshot no game starts. **Stop** disables automatic recovery.
 
 ### Privacy, recovery and errors
 
 **Remember on this device** is optional. Changing session or closing the app clears a temporary session. Opting in uses protected system storage after validation. **Settings → Forget session** asks for confirmation before removing the Rust session and its local queue. This does not revoke a session on Steam. Diagnostics stay in memory and exclude secrets. Preferences are local.
 
-**Save the queue if interrupted** defaults to off and requires a saved session. Enable it, start a pass, skip one game and stop during the second. Refresh in the same mode. **Restore queue** loads the selection for review. Only **Resume** starts a fresh pass. Timers and statistics start over.
+**Save the queue if interrupted** defaults to off and requires a saved session. Enable it, start a pass, skip one game and stop during the second. Refresh in the same mode. **Restore queue** loads the selection for review. In manual mode, **Resume** starts a fresh pass. Timers and statistics start over.
 
 For live use, the vault protects the account number, timestamp and remaining AppIDs. A snapshot is valid for 24 hours after the last game boundary. Expiration prevents reuse without immediate erasure. A new run replaces it. Completion, disabling recovery or **Delete saved queue** clears it. Temporary sessions and C# imports cannot opt in.
 
-Detection of another game can pause a pass. The rotation timer excludes paused time. It continues when the badge count is unchanged on resume and resets when the count has changed. **Diagnostics → Check counters** checks unresolved badges. Failed privacy checks and expired sessions stop a pass. Check your connection and read the badges again. There is no unattended restart after a crash.
+Detection of another game can pause a pass. The rotation timer excludes paused time. It continues when the badge count is unchanged on resume and resets when the count has changed. **Diagnostics → Check counters** checks unresolved badges. Failed privacy checks and expired sessions stop a pass. Check your connection and read the badges again. Unattended recovery requires prior opt-in.

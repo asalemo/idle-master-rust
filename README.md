@@ -4,6 +4,14 @@
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
+## Test builds
+
+Download the **IdleMaster-release** artifact from a successful [test/rc5 workflow](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Sign in to GitHub to download artifacts. They expire after 14 days. The branch does not publish releases.
+
+In **Settings → Rotation profile**, choose Balanced (initially 60 min), Quiet (2 h), Large library (initially 30 min with yield sorting) or a fixed delay. Existing delays stay fixed. Diagnostics distinguishes Steam playtime from local process activity. Two passes without drops defer a game for 24 hours. Retry it at any time.
+
+See [rotation and statistics](GUIDE.md#rotation-and-statistics) for adaptive limits, inventory totals, possible boosters, optional preview caching and automatic queue recovery. Linux x64 users can also test the AppImage.
+
 ## Try the release candidate
 
 Start with Steam Guard QR sign-in or a saved session. One game runs at a time. Existing Steam games are skipped and the queue continues with a warning when other games are active. New profiles use one hour without a counter change. Existing settings are preserved. See [local checks and background games](GUIDE.md#diagnostics-without-signing-in).
@@ -14,7 +22,7 @@ The [inventory and rotation test](GUIDE.md#verify-cards-and-rotation) compares a
 
 Check the suggested sign-in method and choose **Read badges**. Idle Master automatically checks up to 24 non-private games with unclear counts against their individual badges. **Diagnostics** shows the result and lets you run a full check.
 
-1. On the [release page](https://github.com/asalemo/idle-master-rust/releases), choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
+1. From the extracted workflow artifact, choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
 2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#english).
 3. Choose **Diagnostics** to check local files, Steam library access, detected activity and rotation without signing in. The CLI equivalent for library access and activity is `idle-master-cli local-check`.
 4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
@@ -31,9 +39,11 @@ Idle Master Rust is an independent Rust and Tauri rewrite inspired by [Idle Mast
 
 From this directory with the [native prerequisites](#standalone-desktop-preview), run `node build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
 
-Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle-master-rust/blob/main/packaging/README.md) cover trusted builds.
+Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle-master-rust/blob/test/rc5/packaging/README.md) cover trusted builds.
 
 ## Optional queue recovery
+
+**Resume on open** is a separate opt-in. It permits Steam validation at startup and a live launch after a ten-second countdown only for a valid saved queue. **Stop** turns it off.
 
 In Settings, **Save the queue if interrupted** is off by default. It is independent of saving a Steam login. Under **Saved session** the engine keeps one snapshot at game boundaries using DPAPI, Keychain or Secret Service. Only the account number, ordered pending AppIDs and timestamp are included. No raw session or diagnostic text goes into this record. The snapshot expires for reuse after 24 hours. A matching account and a fresh eligibility check are required. Restore loads the remaining selection for review. Resume starts a fresh pass with new timers. Completion, **Delete saved queue**, disabling recovery or the CLI forget command clears the live snapshot. Expiration alone does not erase it. Temporary sessions and C# imports cannot opt in.
 
@@ -60,7 +70,7 @@ Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# applicati
 | --- | --- | --- |
 | Windows x64 | MSVC, Windows SDK, WebView2 | DPAPI |
 | macOS | Xcode command line tools | Keychain |
-| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](https://github.com/asalemo/idle-master-rust/blob/main/.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
+| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](https://github.com/asalemo/idle-master-rust/blob/test/rc5/.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
 
 Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 
@@ -117,7 +127,7 @@ By default the CLI uses its own saved session or prompts for a masked steamLogin
 
 Only `--remember` writes a session, after the requested checks succeed. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Only legacy desktop reuse requires Windows.
 
-`session-status` reports file presence on Windows. A value of `true` does not prove that Steam will accept the session. A value of `null` means the source was not probed or could not be checked. On macOS and Linux the desktop remembers whether a saved session worked previously without unlocking the system vault at startup. A missing or rejected session never triggers a silent retry with a different source.
+`session-status` reports file presence on Windows. A value of `true` does not prove that Steam will accept the session. A value of `null` means the source was not probed or could not be checked. On macOS and Linux the desktop remembers whether a saved session worked previously without unlocking the system vault at startup by default. A missing or rejected session never triggers a silent retry with a different source.
 
 Output lists AppID, remaining drops and game title. Foil badges and confirmed zero counts are omitted. A question mark means an unknown count, excluded from the total. The parser requests English pages and checks the signed-in Steam ID. A changed page format can cause a failed check.
 

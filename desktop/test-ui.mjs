@@ -123,6 +123,7 @@ try {
         }
         window.lastSource = args.session
         window.selection = args.selection
+        window.policy = args.policy
         window.saved = args.remember
         window.inventory = args.inventory
         window.notification = args.notification
@@ -174,8 +175,10 @@ try {
           if (!(await new Promise((resolve) => (finish = window.finishPreview = resolve)))) return
         }
         send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: window.running ?? 0,
+          scope: 'a'.repeat(64), publicIds: ids, cached: Object.keys(args.policy?.counters ?? {}).length,
+          counters: {101: [4, Math.floor(Date.now()/1000)]}, boosters: [{id:106, name:'Past Orbit'}],
           checked: 18, resolved: 16, deferred: 3 })
-        if (args.action === 'preview' && args.recovery === 'save')
+        if (args.action === 'preview' && args.recovery === 'save' && !sessionStorage.noQueue)
           send({ type: 'recovery', ids: [110, 101] })
         if (args.action === 'run') {
           if (window.replay) {
@@ -187,12 +190,20 @@ try {
           const { id, count } = games[0]
           window.emit = send
           send({ type: 'started', id, count })
+          if (window.stall) {
+            send({type: 'reading', id, count, drops: 0, earned: 0, idle: 1800, seconds: 1800,
+              gameSeconds: 1800, timeout: 1800, clock: 'clockStale', playMinutes: 750})
+            send({type: 'stalled', id})
+            return
+          }
           send({
             type: 'reading',
             id,
             count: count - 1,
             rate: 2,
             gameRate: 2,
+            seconds: 1800,
+            gameSeconds: 1800,
             earned: 1,
             drops: 1,
             idle: 60,
@@ -352,6 +363,13 @@ try {
   await tab(fr.stats)
   await page.getByText(fr.localHistory, {exact:true}).waitFor()
   assert.deepEqual(await page.evaluate(() => Object.values(JSON.parse(localStorage.cardDays))), [1])
+  assert.deepEqual(await page.locator('.confirmed dd').allTextContents(), ['1','1','2'])
+  assert.equal(await page.locator('.report tbody tr td').nth(2).innerText(), '1')
+  await page.locator('.boosters summary').click()
+  await page.locator('.boosters input').fill('Orbit')
+  await page.getByText('Past Orbit').waitFor()
+  await page.getByText('Past Orbit').scrollIntoViewIfNeeded()
+  await capture('stats')
   await click(fr.stop)
   await click(fr.settings)
   await page.getByLabel(fr.localHistory, {exact:true}).uncheck()
@@ -660,7 +678,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'autoUpdates', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'saveSteam', 'sort'],
+    ['artwork', 'autoResume', 'autoUpdates', 'cacheEnabled', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'profile', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')
@@ -696,6 +714,71 @@ try {
     await click('Arrêter')
     console.log('CLI replay passed: 4 remaining at 180s, rotation, 2 observed drops')
   }
+  await page.evaluate(() => {
+    sessionStorage.sources = JSON.stringify({rust:true})
+    localStorage.clear()
+    localStorage.preferences = JSON.stringify({artwork:false})
+  })
+  await page.reload()
+  await click(fr.read)
+  await button(fr.start).waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('badgeCache')), null)
+  await click(fr.settings)
+  const profile = page.getByLabel(fr.profile,{exact:true})
+  assert.equal(await profile.inputValue(),'balanced')
+  await profile.selectOption('large')
+  await page.getByLabel(fr.cache,{exact:true}).check()
+  await capture('settings')
+  await tab(fr.library)
+  await click(fr.refresh)
+  await button(fr.start).waitFor()
+  const stored = await page.evaluate(() => localStorage.badgeCache)
+  assert.ok(stored && !stored.includes('Solar Drift'))
+  await click(fr.refresh)
+  await button(fr.start).waitFor()
+  assert.equal(await page.evaluate(() => window.policy.counters[101][0]),4)
+  await tab(fr.diag)
+  await click(fr.check)
+  await button(fr.start).waitFor()
+  assert.deepEqual(await page.evaluate(() => window.policy.counters),{})
+  await tab(fr.library)
+  await page.evaluate(() => {window.stall = true})
+  await click(fr.start)
+  await button(fr.start).waitFor()
+  assert.equal(await page.evaluate(() => window.policy.profile),'large')
+  await tab(fr.diag)
+  await page.getByRole('log').getByText(new RegExp(fr.clockStale)).waitFor()
+  await click(fr.settings)
+  await profile.selectOption('balanced')
+  await tab(fr.library)
+  await page.locator('select:has(option[value="few"])').selectOption('few')
+  await click(fr.start)
+  await button(fr.retryNow).waitFor()
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.badgeCache).history[101][2]),2)
+  await click(fr.retryNow)
+  await click(fr.settings)
+  await page.getByLabel(fr.cache,{exact:true}).uncheck()
+  assert.equal(await page.evaluate(() => localStorage.getItem('badgeCache')),null)
+  await page.getByLabel(fr.checkpoint,{exact:true}).check()
+  await page.getByLabel(fr.autoResume,{exact:true}).check()
+  await page.evaluate(() => {sessionStorage.noQueue = 'true'})
+  await page.reload()
+  await button(fr.start).waitFor()
+  assert.equal(await page.locator('.resume').count(),0)
+  assert.equal(await page.evaluate(() => window.lastRecovery),'save')
+  await page.evaluate(() => {delete sessionStorage.noQueue})
+  await page.reload()
+  await page.locator('.resume button').click()
+  assert.equal(await page.locator('.resume').count(),0)
+  assert.equal(await page.evaluate(() => window.lastRecovery),'save')
+  await page.reload()
+  await page.locator('.resume').waitFor()
+  await page.locator('tr.live').waitFor({timeout:18000})
+  assert.deepEqual(await page.evaluate(() => [window.lastRecovery, window.selection]), ['resume',[[110,101],false]])
+  await click(fr.stop)
+  await button(fr.start).waitFor()
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.preferences).autoResume),false)
+  console.log('Profiles, clock, cooldown, cache, boosters and guarded startup passed')
   assert.deepEqual(errors, [])
   assert.deepEqual(violations, [])
   console.log('Automated WCAG A/AA checks passed')

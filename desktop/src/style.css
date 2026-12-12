@@ -1182,3 +1182,19 @@ footer .rotation {
     transition: none !important;
   }
 }
+
+.clock-warning { color: var(--warn); }
+.boosters p { margin-block: 12px; color: var(--quiet); }
+.boosters .search { display: flex; width: min(100%, 24rem); }
+.setting .profile-picker { flex-shrink: 0; min-width: 13rem; }
+.report .receipt { display: flex; justify-content: space-between; font-size: 1.05rem; margin-bottom: 0; border-bottom: none; }
+.report dl.confirmed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+.confirmed div { display: block; padding: 8px 0; }
+.confirmed dd { font-size: 1.35rem; }
+.report .note + table { margin-top: 20px; }
+.boosters > div { gap: 16px; }
+.boosters span { overflow-wrap: anywhere; color: var(--ink); }
+.boosters small { white-space: nowrap; }
+.boosters button { margin-top: 16px; }
+.confirmed dd { color: var(--green); }
+.report th { white-space: normal; }

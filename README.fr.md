@@ -11,8 +11,15 @@ Idle Master Rust affiche les jeux Steam pour lesquels le badge indique encore de
 | Windows x64 | MSI avec WebView2 déjà installé | ZIP |
 | macOS sur Apple Silicon | DMG | tar.gz |
 | Ubuntu 24.04 x64 | DEB | tar.gz |
+| Linux x64 | — | AppImage |
 
-Téléchargez un seul paquet dans les [versions publiées](https://github.com/asalemo/idle-master-rust/releases). Le fichier `SHA256SUMS.txt` permet de vérifier l’intégrité du téléchargement. L’éditeur de cette version de test n’a pas de signature vérifiée. Le paquet macOS n’est pas notarié. Respectez les avertissements de votre système.
+Connectez-vous à GitHub et récupérez l’archive **IdleMaster-release** du dernier [contrôle réussi sur test/rc5](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Les fichiers de test sont disponibles 14 jours, sans publication de version. Extrayez l’archive puis choisissez un seul paquet. Le fichier `SHA256SUMS.txt` permet de vérifier l’intégrité du téléchargement. L’éditeur de cette version de test n’a pas de signature vérifiée. Le paquet macOS n’est pas notarié. Respectez les avertissements de votre système.
+
+## File et statistiques
+
+Dans **Réglages → Profil de rotation**, choisissez Équilibré, Tranquille, Grande bibliothèque ou un délai fixe. Les anciens délais restent fixes. Après deux passages sans carte, le jeu est reporté de 24 h. Vous pouvez réessayer tout de suite.
+
+Le [guide de rotation et de statistiques](GUIDE.md#rotation-et-statistiques) explique le suivi du temps Steam, les totaux de l’inventaire et les boosters possibles. Le cache local et la reprise à l’ouverture sont facultatifs.
 
 ## Essayer en trois minutes
 
@@ -24,7 +31,7 @@ Vérifiez la source proposée puis cliquez sur **Lire les badges**. Sous Windows
 
 1. Ouvrez [Diagnostics sans connexion](GUIDE.md#diagnostic-sans-connexion) pour vérifier les fichiers, la bibliothèque et l’activité Steam.
 2. Connectez-vous par QR code ou avec une session mémorisée. Le cookie `sessionid` seul ne suffit pas. La saisie manuelle attend la valeur de `steamLoginSecure`. Gardez-la secrète.
-3. Choisissez deux jeux et **3 min** pour tester la rotation, puis revenez à **1 h** pour une utilisation normale. Le délai initial et la poursuite avec avertissement en présence d’autres jeux s’appliquent aux nouveaux profils. Les préférences précédentes sont conservées.
+3. Choisissez deux jeux et **3 min** pour tester la rotation, puis revenez au profil **Équilibré** pour une utilisation normale. Le délai initial et la poursuite avec avertissement en présence d’autres jeux s’appliquent aux nouveaux profils. Les préférences précédentes sont conservées.
 4. Comparez le compteur au badge. Seul l’inventaire Steam confirme la réception d’une carte. Les délais et l’obtention des cartes dépendent de Steam.
 
 La mémorisation de la session et la sauvegarde de la file sont facultatives et indépendantes. Les jeux privés sont écartés. Vous pouvez désactiver les pochettes Steam avant la connexion. La recherche automatique de mises à jour est désactivée par défaut.

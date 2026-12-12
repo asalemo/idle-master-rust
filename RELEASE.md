@@ -11,9 +11,11 @@
 
 ## English
 
+**Test branch only.** [Rotation and statistics](GUIDE.md#rotation-and-statistics) covers adaptive profiles, Steam playtime, deferrals, inventory totals, potential boosters, optional caching and opt-in recovery. Linux x64 adds an AppImage with offline checks on Debian 12 and Fedora 44.
+
 You can now browse during badge checks, minimize to the tray and compare estimated drops with new inventory cards. The app separates known sale badges from missing game counters. Settings include optional login startup, card notifications and 30 days of daily totals. The estimate uses recent active time.
 
-This release candidate checks up to 24 unclear badge counts automatically and shows the results in Diagnostics. It suggests a saved sign-in source without opening the vault at startup. On Windows you can use the existing C# session in read-only mode. Choose one package above, check its hash against `SHA256SUMS.txt` and follow the included guide. Windows requires WebView2.
+This release candidate checks up to 24 unclear badge counts automatically and shows the results in Diagnostics. It suggests a saved sign-in source without opening the vault at startup by default. On Windows you can use the existing C# session in read-only mode. Choose one package above, check its hash against `SHA256SUMS.txt` and follow the included guide. Windows requires WebView2.
 
 - Explore the library in ten languages, search across pages and choose a single game or a queue.
 - Use Steam Guard QR sign-in or manual entry. Saving the session and restoring a queue are separate choices.
@@ -24,9 +26,11 @@ This release candidate checks up to 24 unclear badge counts automatically and sh
 
 ## Français
 
+**Branche de test uniquement.** Le [guide de rotation et de statistiques](GUIDE.md#rotation-et-statistiques) présente les profils adaptatifs, le temps Steam, les reports, les réceptions, les boosters possibles, le cache et la reprise facultative. Une AppImage Linux x64 complète les paquets avec des contrôles hors ligne sur Debian 12 et Fedora 44.
+
 Vous pouvez parcourir la bibliothèque pendant les contrôles, réduire la fenêtre et comparer les gains estimés aux cartes apparues dans l’inventaire. Les badges de soldes connus sont classés séparément. Le démarrage à la connexion, les notifications et les totaux quotidiens sur 30 jours sont facultatifs. L’estimation repose sur le temps actif récent.
 
-Cette version vérifie automatiquement jusqu’à 24 compteurs incomplets et affiche le bilan dans Diagnostics. Elle propose une source de connexion sans ouvrir le coffre au démarrage. Sous Windows, la session C# reste accessible en lecture seule. Choisissez un seul paquet dans le tableau, vérifiez son empreinte avec `SHA256SUMS.txt` puis suivez le guide inclus. Windows nécessite WebView2.
+Cette version vérifie automatiquement jusqu’à 24 compteurs incomplets et affiche le bilan dans Diagnostics. Par défaut, elle propose une source de connexion sans ouvrir le coffre au démarrage. Sous Windows, la session C# reste accessible en lecture seule. Choisissez un seul paquet dans le tableau, vérifiez son empreinte avec `SHA256SUMS.txt` puis suivez le guide inclus. Windows nécessite WebView2.
 
 - Parcourez les jeux en dix langues et choisissez un seul jeu ou une file.
 - Connectez-vous par QR code Steam Guard ou saisie manuelle. La mémorisation de la session et la reprise de la file sont indépendantes.

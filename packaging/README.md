@@ -1,12 +1,13 @@
 # Packaging and release checks
 
-Use a native build host. From the repository root run `node packaging/test.mjs`, then `node build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the six packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
+Use a native build host. From the repository root run `node packaging/test.mjs`, then `node build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the seven packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
 
 | Host | Build prerequisite | Output and check |
 | --- | --- | --- |
 | Windows x64 | .NET SDK for the WiX build tool, installed via `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json` | Portable ZIP and per-user MSI. Inspect the Start menu shortcut, decompile the MSI, compare payloads by name and run the extracted CLI help. |
 | macOS Apple Silicon | Xcode command line tools | Portable tar.gz and DMG. Verify and mount the image read-only, check the bundle signature and embedded binaries, run CLI help and detach. |
 | Ubuntu 24.04 x64 | dpkg-deb and desktop-file-utils | Portable tar.gz and DEB. Validate the launcher, extract and compare every file, run CLI help. |
+| Debian 12 x64 | Node 22, squashfs-tools, desktop-file-utils and the dependencies in the AppImage workflow | Run `bash packaging/appimage.sh` after the release build. Debian 12 and Fedora 44 run the extracted AppImage self-test with host libraries. |
 
 Installers are inspected without changing the build host's installed applications. Before public distribution, test an actual fresh installation, upgrade and removal on a disposable machine for each platform. Exercise WebView, credential storage, QR sign-in and a live single-game pass. Confirm Steamworks redistribution permissions, third-party notices and platform trust requirements for the release.
 

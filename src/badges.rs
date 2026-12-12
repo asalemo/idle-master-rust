@@ -247,13 +247,19 @@ impl Web {
         Ok(self.inspect(app)?.0)
     }
     pub fn inspect(&self, app: u32) -> Result<(Option<u32>, &'static str)> {
-        let body = html(
+        individual(&self.game_page(app)?)
+    }
+    pub fn sample(&self, app: u32) -> Result<(Option<u32>, Option<crate::insights::Playtime>)> {
+        let doc = Html::parse_document(&self.game_page(app)?);
+        Ok((counter(&doc)?.0, playtime(&doc)))
+    }
+    fn game_page(&self, app: u32) -> Result<String> {
+        html(
             &self.client,
             self.id,
             &self.cookie,
             format!("gamecards/{app}/?l=english"),
-        )?;
-        individual(&body)
+        )
     }
 }
 pub fn benchmark() -> Result<()> {
@@ -273,8 +279,56 @@ pub fn benchmark() -> Result<()> {
     println!("{total}");
     Ok(())
 }
+// The game badge request already forces English. Never guess from unrelated numbers.
+fn playtime(doc: &Html) -> Option<crate::insights::Playtime> {
+    let sel = Selector::parse(".badge_title_stats_playtime").ok()?;
+    let text = doc.select(&sel).next()?.text().collect::<String>();
+    let lower = text.trim().to_ascii_lowercase();
+    let words = lower.split_whitespace().collect::<Vec<_>>();
+    let [number, "hr" | "hrs" | "hour" | "hours", "on", "record"] = words.as_slice() else {
+        return None;
+    };
+    let (whole, tenths) = number
+        .split_once('.')
+        .map_or((*number, None), |(a, b)| (a, Some(b)));
+    let mut groups = whole.split(',');
+    let first = groups.next()?;
+    if first.is_empty() || (whole.contains(',') && first.len() > 3) || groups.any(|s| s.len() != 3)
+    {
+        return None;
+    }
+    let minutes = whole
+        .replace(',', "")
+        .parse::<u32>()
+        .ok()?
+        .checked_mul(60)?;
+    match tenths {
+        Some(d) if d.len() == 1 => Some((minutes.checked_add(d.parse::<u32>().ok()? * 6)?, 6)),
+        None => Some((minutes, 60)),
+        _ => None,
+    }
+}
+#[test]
+fn playtime_precision_is_preserved() {
+    for (text, value) in [
+        ("1,234.5 hrs on record", Some((74070, 6))),
+        ("1 hr on record", Some((60, 60))),
+        ("13,2 hrs on record", None),
+        ("2 cards remaining", None),
+    ] {
+        assert_eq!(
+            playtime(&Html::parse_document(&format!(
+                "<div class='badge_title_stats_playtime'>{text}</div>"
+            ))),
+            value
+        );
+    }
+    assert_eq!(playtime(&Html::parse_document("<main/>")), None);
+}
 fn individual(body: &str) -> Result<(Option<u32>, &'static str)> {
-    let doc = Html::parse_document(body);
+    counter(&Html::parse_document(body))
+}
+fn counter(doc: &Html) -> Result<(Option<u32>, &'static str)> {
     static SELECTOR: std::sync::LazyLock<Selector> = std::sync::LazyLock::new(|| {
         Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap()
     });

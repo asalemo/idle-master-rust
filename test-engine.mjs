@@ -29,3 +29,23 @@ for(const mode of ['skip','stop','invalid']){
  } finally{if(child.exitCode===null)child.kill()}
 }
 console.log('Offline engine IPC passed')
+
+for (const [profile, seconds] of [['quiet', 7200], ['balanced', 3000], ['large', 2700], ['manual', 180]]) {
+  const child = spawn(binary, ['__desktop', 'run', '3', 'demo', '--policy'], { windowsHide: true, timeout: 12000 })
+  const done = once(child, 'exit')
+  child.stdin.write(JSON.stringify({profile, pace: {101: [3000, 2]}}) + '\n[[101],false]\n')
+  let observed
+  try {
+    for await (const line of createInterface({input: child.stdout})) {
+      if (!line.startsWith('{')) continue
+      const event = JSON.parse(line)
+      if (event.type === 'started') {
+        observed = event.timeout
+        child.stdin.end()
+      }
+    }
+    assert.equal((await done)[0], 0)
+    assert.equal(observed, seconds, profile)
+  } finally { if (child.exitCode === null) child.kill() }
+}
+console.log('All desktop rotation profiles passed through the engine pipe')

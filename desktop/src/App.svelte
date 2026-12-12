@@ -33,6 +33,60 @@
   import Mark from './Mark.svelte'
   import { languages, texts } from './i18n.js'
   import { daySeries, recordSample, etaSeconds } from './progress.js'
+  import { profiles, summary, forPlan, cleanCache, epoch, learn, deferred, policyFor } from './strategy.js'
+  let profile = 'balanced', cacheEnabled = false, autoResume = false, cache = cleanCache(null)
+  let resumeIn = 0, interrupted = false, resumeTimer, calendar = epoch()
+  let gameLimit = 0, clock = '', playMinutes = null, boosterQuery = '', boosterLimit = 50
+  let boosters = [], passBase = {}
+  function setProfile(value) {
+    profile = value
+    minutes = profiles[profile] ?? minutes
+    if (value === 'large') sort = 'smart'
+  }
+  function persistCache() {
+    try {
+      if (cacheEnabled && cache.scope) {
+        const payload = JSON.stringify(cleanCache(cache))
+        if (localStorage.getItem('badgeCache') !== payload) localStorage.setItem('badgeCache', payload)
+      } else localStorage.removeItem('badgeCache')
+    } catch { log(t.systemUnavailable, true) }
+  }
+  function cancelResume() {
+    interrupted = true
+    clearInterval(resumeTimer)
+    resumeIn = 0
+  }
+  function canResume() {
+    return !interrupted && !job && !fault && !unavailable && autoResume && enabled &&
+      offer.length > 0 && offer.every((id) => !postponed.has(id) && games.some((g) => g.id === id && g.count > 0))
+  }
+  async function onOpen() {
+    await Promise.all([checkFiles(), suggestSource()])
+    await tick()
+    if (interrupted || !autoResume || !enabled || unavailable || sourceChosen || job || view !== 'library') return
+    await run('preview', true)
+    await tick()
+    if (!canResume()) return
+    resumeIn = 10
+    resumeTimer = setInterval(async () => {
+      if (!canResume()) return cancelResume()
+      if (--resumeIn > 0) return
+      clearInterval(resumeTimer)
+      restoreQueue()
+      await tick()
+      if (!interrupted && restored && selected.length && autoResume && enabled) await run('run', true)
+    }, 1000)
+  }
+  function retryGame(id) {
+    const row = cache.history[id]
+    if (row) cache.history[id] = [row[0], row[1], 0, row[3], epoch()]
+    persistCache()
+  }
+  function retryAll() {
+    for (const id of postponed) cache.history[id][2] = 0
+    cache = { ...cache }
+    persistCache()
+  }
   let autoStart = null,
     startupPending = false,
     inventoryCheck = true,
@@ -63,9 +117,9 @@
     }
   }
   function storeDays(added = 0) {
-    days = keepDays ? daySeries(days, added) : {}
+    days = daySeries(days, added)
     try {
-      if (Object.keys(days).length) localStorage.setItem('cardDays', JSON.stringify(days))
+      if (keepDays && Object.keys(days).length) localStorage.setItem('cardDays', JSON.stringify(days))
       else localStorage.removeItem('cardDays')
     } catch {
       log(t.systemUnavailable, true)
@@ -99,13 +153,21 @@
     }
   }
   onMount(() => {
-    void checkFiles()
-    void suggestSource()
+    void onOpen()
+    const pulse = setInterval(() => {
+      calendar = epoch()
+      if (cacheEnabled) {
+        cache = cleanCache(cache)
+        persistCache()
+      }
+    }, 60000)
     void startup()
     if (keepDays) {
       try { days = JSON.parse(localStorage.getItem('cardDays') || '{}') } catch {}
     }
     storeDays()
+    persistCache()
+    return () => { clearInterval(pulse); cancelResume() }
   })
   $: unavailable = checking || missing.length > 0
   let saveSteam = false,
@@ -168,15 +230,22 @@
     inventoryCheck = saved.inventoryCheck !== false
     notify = saved.notify === true
     keepDays = saved.keepDays === true
+    autoResume = saved.autoResume === true && saveSteam
+    cacheEnabled = saved.cacheEnabled === true
     language = Object.hasOwn(languages, saved.language)
       ? saved.language
       : Object.hasOwn(languages, navigator.language.slice(0, 2))
         ? navigator.language.slice(0, 2)
         : 'en'
     if ([3, 15, 30, 60, 120, 240].includes(saved.minutes)) minutes = saved.minutes
+    profile = Object.hasOwn(profiles, saved.profile) ? saved.profile : saved.minutes ? 'manual' : 'balanced'
+    minutes = profiles[profile] ?? minutes
     if (typeof saved.pause === 'boolean') pause = saved.pause
     if (['few', 'most', 'smart'].includes(saved.sort)) sort = saved.sort
   } catch {}
+  if (cacheEnabled) {
+    try { cache = cleanCache(JSON.parse(localStorage.getItem('badgeCache'))) } catch {}
+  }
   $: t = texts[language]
   $: document.documentElement.lang = language
   $: {
@@ -184,7 +253,7 @@
       localStorage.setItem(
         'preferences',
         JSON.stringify({ language, minutes, pause, sort, saveSteam, artwork,
-          autoUpdates, preferSaved, inventoryCheck, notify, keepDays }),
+          autoUpdates, preferSaved, inventoryCheck, notify, keepDays, profile, autoResume, cacheEnabled }),
       )
     } catch {}
   }
@@ -209,16 +278,17 @@
     skipping = false
   // Interpolate the display only. The engine owns badge readings and rotation.
   let progressTimer, displayIdle = 0, sampledAt = 0
-  function syncTimer(id, seconds, base, running) {
+  function syncTimer(id, seconds, base, running, limit) {
     clearInterval(progressTimer)
     displayIdle = seconds
     if (!id || !running) return
     progressTimer = setInterval(() => {
-      displayIdle = Math.min(minutes * 60, seconds + Math.floor((performance.now() - base) / 1000))
-      if (displayIdle >= minutes * 60) clearInterval(progressTimer)
+      displayIdle = Math.min(limit, seconds + Math.floor((performance.now() - base) / 1000))
+      if (displayIdle >= limit) clearInterval(progressTimer)
     }, 1000)
   }
-  $: syncTimer(active, idle, sampledAt, !paused && !stopping && !skipping)
+  $: effectiveLimit = active && gameLimit ? gameLimit : minutes * 60
+  $: syncTimer(active, idle, sampledAt, !paused && !stopping && !skipping, effectiveLimit)
   onDestroy(() => clearInterval(progressTimer))
 
   let drops = 0,
@@ -279,10 +349,19 @@
         a.id - b.id,
     )
   }
-  $: ordered = restored || job === 'run' ? games : rank(games, sort, pin, results)
+  $: postponed = new Set(games.filter((g) => deferred(cache.history[g.id], g.count, calendar)).map((g) => g.id))
+  $: omitted = new Set([...postponed, ...excluded])
+  $: scores = Object.fromEntries(Object.entries(cache.history).map(([id, [seconds, earned, stalls]]) =>
+    [id, { rate: seconds ? earned * 3600 / seconds : 0, stalled: stalls > 0 }]))
+  $: ordered = restored || job === 'run' ? games : rank(games, sort, pin, scores)
+  $: counts = summary(days, new Date(calendar * 1000))
+  $: confirmedRate = samples.at(-1)?.seconds && (stockAvailable || receipts)
+    ? receipts * 3600 / samples.at(-1).seconds : null
+  $: eligible = boosters.filter((g) => g.name.toLowerCase().includes(boosterQuery.toLowerCase().trim()) ||
+    String(g.id).includes(boosterQuery.trim()))
   $: inspected = pageGames.find((g) => g.id === (focused ?? active)) || pageGames[0]
   $: positions = new Map(selected.map((g, i) => [g.id, i + 1]))
-  $: selected = ordered.filter((g) => g.count > 0 && !excluded.has(g.id))
+  $: selected = ordered.filter((g) => g.count > 0 && !omitted.has(g.id))
   $: searchTerm = query.trim().toLowerCase()
   $: visible =
     filter === 'all' && !searchTerm
@@ -303,7 +382,7 @@
   function prioritize(id) {
     pin = pin === id ? null : id
     focused = id
-    const list = rank(visible, sort, pin, results)
+    const list = rank(visible, sort, pin, scores)
     pageIndex = Math.max(0, Math.floor(list.findIndex((g) => g.id === id) / pageSize))
     if (collection) collection.scrollTop = 0
   }
@@ -358,6 +437,7 @@
   function choose(source) {
     if (job) return
     sourceChosen = true
+    autoResume = false
     resetSession()
     session = source
   }
@@ -368,6 +448,7 @@
     if (collection) collection.scrollTop = 0
   }
   function only(id) {
+    retryGame(id)
     excluded = new Set(games.filter((g) => g.id !== id).map((g) => g.id))
   }
   function focusLive() {
@@ -411,6 +492,11 @@
       saveSteam = false
       preferSaved = false
       keepDays = false
+      days = {}
+      autoResume = false
+      cacheEnabled = false
+      cache = cleanCache(null)
+      persistCache()
       storeDays()
       resetSession()
       session = 'qr'
@@ -425,7 +511,7 @@
     if (job || !enabled || !offer.length) return
     const byId = new Map(games.map((g) => [g.id, g]))
     const pending = offer.map((id) => byId.get(id)).filter((g) => g && g.count > 0)
-    if (!pending.length) {
+    if (!pending.length || pending.some((g) => postponed.has(g.id))) {
       log(t.recoveryFailed, true)
       return
     }
@@ -455,6 +541,7 @@
         selection: [[], pause],
         recovery: 'save',
       })
+      autoResume = false
       if (disable) saveSteam = false
       offer = []
       restored = false
@@ -488,6 +575,10 @@
     ].slice(0, 100)
   }
   function resetSession() {
+    boosters = []
+    boosterQuery = ''
+    passBase = {}
+    if (!cacheEnabled) cache = cleanCache(null)
     pendingCatalog = false
     receipts = 0
     stockAvailable = null
@@ -524,7 +615,10 @@
     invoke('clear_memory').catch(() => log(t.failed, true))
   }
   function toggle(id) {
-    if (excluded.has(id)) excluded.delete(id)
+    if (postponed.has(id)) {
+      retryGame(id)
+      excluded.delete(id)
+    } else if (excluded.has(id)) excluded.delete(id)
     else excluded.add(id)
     excluded = new Set(excluded)
   }
@@ -566,6 +660,12 @@
     }
     if (e.type === 'plan') {
       pendingCatalog = false
+      cache = forPlan(cache, e, job === 'run')
+      if (job === 'run') passBase = { ...cache.history }
+      persistCache()
+      boosters = e.boosters ?? []
+      boosterQuery = ''
+      boosterLimit = 50
       const included = new Set(e.games.map((g) => String(g.id)))
       if (games.some((g) => !included.has(String(g.id)))) {
         history = []
@@ -576,6 +676,7 @@
       games = e.games
       scan = null
       log(t.games + ' · ' + games.length + ' / ' + t.hidden + ' · ' + e.private)
+      if (e.cached) log(t.cacheHits + ' · ' + e.cached)
       if (e.checked) log(t.confirmed + ' · ' + e.resolved + ' / ' + e.checked)
       if (e.sales) log(t.sales + ' · ' + e.sales)
       if (e.deferred) log(t.deferred + ' · ' + e.deferred, true)
@@ -625,7 +726,9 @@
       if (!stockAvailable) log(t.inventoryUnavailable, true)
       if (e.available && e.confirmed > receipts && e.confirmed <= drops && e.added === e.confirmed - receipts) {
         receipts = e.confirmed
-        if (keepDays) storeDays(e.added)
+        storeDays(e.added)
+        calendar = epoch()
+        if (results[e.id]) results[e.id].confirmed = (results[e.id].confirmed || 0) + e.added
         log(t.inventoryCount + ' · +' + e.added)
       }
       return
@@ -649,6 +752,9 @@
         )
       }
       active = e.id
+      gameLimit = e.timeout ?? minutes * 60
+      playMinutes = e.playMinutes ?? null
+      clock = playMinutes == null ? 'clockUnknown' : 'clockPending'
       tracking = undefined
       sampledAt = performance.now()
       idle = e.idle ?? 0
@@ -670,7 +776,16 @@
       samples = recordSample(samples, e)
       drops = e.drops
       rate = e.rate
-      results[e.id] = { rate: e.gameRate, earned: e.earned ?? 0, name: game.name, stalled: false }
+      gameLimit = e.timeout ?? gameLimit
+      playMinutes = e.playMinutes ?? null
+      if (e.clock && e.clock !== clock) {
+        clock = e.clock
+        log(game.name + ' · ' + t[clock] + (playMinutes == null ? '' : ' · ' + duration(playMinutes * 60, t)), clock === 'clockStale')
+      }
+      results[e.id] = { ...results[e.id], rate: e.gameRate, seconds: e.gameSeconds || 0,
+        earned: e.earned ?? 0, name: game.name, stalled: false }
+      cache.history[e.id] = learn(passBase[e.id], e.count, e.gameSeconds || 0, e.earned || 0, false)
+      persistCache()
       const reading =
         game.count === e.count
           ? e.count + ' · ' + duration(idle, t) + ' ' + t.idle
@@ -679,16 +794,28 @@
       if (!e.count) game.status = 'done'
     }
     if (e.count != null) game.count = e.count
+    if ((e.type === 'reading' && e.count === 0) || (e.type === 'skip' && e.reason === 'complete')) {
+      if (!boosters.some((g) => g.id === game.id)) boosters = [...boosters, { id: game.id, name: game.name }]
+    }
     if (e.type === 'stalled') {
       lastIssue = game.name + ' · ' + duration(idle, t) + ' · ' + t.stale
       game.status = 'stalled'
-      results[e.id] = { ...results[e.id], stalled: true }
+      const stats = results[e.id]
+      cache.history[e.id] = learn(passBase[e.id], game.count, stats?.seconds || 0, stats?.earned || 0, true)
+      calendar = epoch()
+      persistCache()
+      if (deferred(cache.history[e.id], game.count, calendar)) log(game.name + ' · ' + t.cooldown, true)
+      results[e.id] = { ...stats, stalled: true }
       log(game.name + ' · ' + t.stalled + ' · ' + duration(idle, t), true)
     }
     if (e.type === 'skip') {
       game.status = reasons[e.reason] || 'skipped'
       if (e.reason === 'private') {
         games = games.filter((g) => g.id !== e.id)
+        delete cache.history[e.id]
+        delete passBase[e.id]
+        boosters = boosters.filter((g) => g.id !== e.id)
+        persistCache()
         delete results[e.id]
         results = { ...results }
       }
@@ -705,7 +832,7 @@
     }
     games = [...games]
   }
-  async function run(action) {
+  async function run(action, automatic = false) {
     if (job || unavailable || (session === 'new' && (entryError || !token.trim()))) return
     sourceChosen = true
     const selection = [selected.map((g) => g.id), pause]
@@ -744,6 +871,7 @@
     try {
       const pending = invoke('execute', {
         action,
+        policy: policyFor(action, profile, cache, cacheEnabled, automatic),
         inventory: action === 'run' && inventoryCheck,
         notification: action === 'run' && inventoryCheck && notify ? t.inventoryCount : null,
         minutes,
@@ -819,6 +947,7 @@
     }
   }
   async function stop() {
+    if (job === 'run') autoResume = false
     stopping = true
     try {
       await invoke('stop')
@@ -850,7 +979,7 @@
   }
 </script>
 
-<svelte:window on:keydown={keys} />
+<svelte:window on:keydown={(e) => { cancelResume(); keys(e) }} on:pointerdown={cancelResume} />
 {#snippet languageChoice()}
   <label class="locale"
     ><Globe size={16} /><select aria-label={t.language} bind:value={language}>
@@ -875,7 +1004,7 @@
 {#snippet rotate()}
   <label class="rotation" title={t.rotationHelp}
     ><Clock3 size={16} />
-    <select aria-label={t.rotation} bind:value={minutes} disabled={!!job}>
+    <select aria-label={t.rotation} bind:value={minutes} on:change={() => (profile = 'manual')} disabled={!!job}>
       {#each [3, 15, 30, 60, 120, 240] as n}<option value={n}>{duration(n * 60, t)}</option>{/each}
     </select></label
   >
@@ -894,6 +1023,12 @@
   <section class="prefs">
     <h2>{t.settings}</h2>
     <div class="setting"><span>{t.language}</span>{@render languageChoice()}</div>
+    <label class="setting">
+      <span>{t.profile}<small>{t.profileHint}</small></span>
+      <select class="profile-picker" aria-label={t.profile} value={profile} disabled={!!job} on:change={(event) => setProfile(event.currentTarget.value)}>
+        {#each Object.keys(profiles) as key}<option value={key}>{key === 'manual' ? t.fixed : t[key]}</option>{/each}
+      </select>
+    </label>
     <div class="setting">
       <div>
         {t.rotation}
@@ -920,9 +1055,14 @@
       <input class="switch" type="checkbox" disabled={!inventoryCheck || !!job} bind:checked={notify} />
     </label>
     <label class="setting">
+      <span>{t.cache}<small>{t.cacheHint}</small></span>
+      <input type="checkbox" class="switch" aria-label={t.cache} disabled={!!job} checked={cacheEnabled}
+        on:change={(e) => { cacheEnabled = e.currentTarget.checked; persistCache() }} />
+    </label>
+    <label class="setting">
       <span>{t.localHistory}<small>{t.historyHint}</small></span>
       <input type="checkbox" class="switch" aria-label={t.localHistory} checked={keepDays}
-        on:change={(e) => { keepDays = e.currentTarget.checked; storeDays() }} />
+        on:change={(e) => { keepDays = e.currentTarget.checked; if (!keepDays) days = {}; storeDays() }} />
     </label>
     {#if keepDays && Object.keys(days).length}
       <button on:click={() => { days = {}; storeDays() }}><Trash2 />{t.clearHistory}</button>
@@ -946,6 +1086,10 @@
           on:change={toggleRecovery}
         /></label
       >
+      <label class="setting">
+        <span>{t.autoResume}<small>{t.resumeHint}</small></span>
+        <input type="checkbox" class="switch" aria-label={t.autoResume} disabled={!enabled || !!job} bind:checked={autoResume} />
+      </label>
       {#if enabled}<button disabled={!!job} on:click={() => discard(false)}>{t.discard}</button>{/if}
     {/if}
     <div class="setting">
@@ -1163,6 +1307,18 @@
         >{/if}
     </header>
     {@render warning()}
+    {#if resumeIn > 0}
+      <div class="warning resume" role="status">
+        <Clock3 /><span>{t.autoResume} · {offer.length} · {resumeIn} {t.second}</span>
+        <button on:click={cancelResume}>{t.cancelAction}</button>
+      </div>
+    {/if}
+    {#if postponed.size && !job && !restored}
+      <div class="warning" role="status">
+        <Clock3 /><span>{t.cooldown} · {postponed.size}</span>
+        <button on:click={retryAll}>{t.retryNow}</button>
+      </div>
+    {/if}
     {#if concurrent || paused}
       <div class="warning concurrent" role="status">
         <CircleAlert /><span>{paused ? t.pausedReason : t.active + ' · ' + plan.running + ' — ' + (pause ? t.pause : t.parallel)}</span>
@@ -1189,12 +1345,16 @@
           <div class="heading">
             <h1>{t.diag}</h1>
             <button
-              disabled={!!job || unavailable || !plan.unknown}
+              disabled={!!job || unavailable || (!plan.unknown && !plan.cached)}
               on:click={() => run('diagnose')}><RefreshCw />{t.check}</button
             >
           </div>
           {#if issue && !paused}<div class="warning"><CircleAlert /><span>{issue}</span></div>{/if}
-          {#if current}<p class="trackingLine" role="status">{current.name} · {tracking === undefined ? t.wait : trackingLabel}</p>{/if}
+          {#if current}
+            <p class="trackingLine" role="status">{current.name} · {tracking === undefined ? t.wait : trackingLabel}</p>
+            <p class:clock-warning={clock === 'clockStale'}>{t[clock]}{playMinutes == null ? '' : ' · ' + duration(playMinutes * 60, t)}</p>
+          {/if}
+          {#if plan.cached}<p>{t.cacheHits} · {plan.cached}</p>{/if}
           <dl>
             {#each [['otherGames', plan.running], ['hidden', plan.private], ['unknown', plan.unknown]] as [key, n]}<div
               >
@@ -1244,10 +1404,14 @@
             </div>
           </dl>
           <small class="note">{t.etaHint}</small>
-          {#if stockAvailable !== null}
-            <p class="receipt" role="status">{t.inventoryCount} · <strong>{stockAvailable || receipts ? num(receipts, language) : '—'}</strong></p>
-            {#if !stockAvailable}<p class="note">{t.inventoryUnavailable}</p>{/if}
-          {/if}
+          <h2 class="receipt">{t.inventoryCount} <strong>{stockAvailable || receipts ? num(receipts, language) : '—'}</strong></h2>
+          {#if stockAvailable === false}<p class="note">{t.inventoryUnavailable}</p>{/if}
+          <dl class="confirmed">
+            <div><dt>{t.today}</dt><dd>{num(counts.today, language)}</dd></div>
+            <div><dt>{t.week}</dt><dd>{num(counts.week, language)}</dd></div>
+            <div><dt>{t.confirmedRate}</dt><dd>{num(confirmedRate, language)}</dd></div>
+          </dl>
+          {#if !keepDays}<small class="note">{t.sinceOpen}</small>{/if}
           {#if keepDays && Object.keys(days).length}
             <details class="day-history">
               <summary>{t.localHistory}</summary>
@@ -1259,17 +1423,31 @@
           {/if}
           {#if Object.keys(results).length}
             <table>
-              <thead><tr><th>{t.game}</th><th>{t.earned}</th><th>{t.unit}</th></tr></thead>
+              <thead><tr><th>{t.game}</th><th>{t.earned}</th><th>{t.inventoryCount}</th><th>{t.unit}</th></tr></thead>
               <tbody
                 >{#each Object.values(results) as r}<tr
                     ><td
                       >{r.name}{#if r.stalled}<small>{t.stalled}</small>{/if}</td
-                    ><td>{r.earned}</td><td>{num(r.rate, language)}</td></tr
+                    ><td>{r.earned}</td><td>{r.confirmed ?? (stockAvailable ? 0 : '—')}</td><td>{num(r.rate, language)}</td></tr
                   >{/each}</tbody
               >
             </table>
           {:else}<p>{t.readyStats}</p>{/if}
           <small class="note">{t.notice}</small>
+          <details class="day-history boosters">
+            <summary>{t.boosters} · {boosters.length}</summary>
+            <p>{t.boosterHint}</p>
+            {#if boosters.length}
+              <label class="search"><Search size={16} />
+                <input aria-label={t.search} type="search" placeholder={t.search} bind:value={boosterQuery}
+                  on:input={() => (boosterLimit = 50)} />
+              </label>
+              {#each eligible.slice(0, boosterLimit) as game}
+                <div><span>{game.name}</span><small>AppID {game.id}</small></div>
+              {:else}<p>{t.empty}</p>{/each}
+              {#if eligible.length > boosterLimit}<button on:click={() => (boosterLimit += 50)}>{t.more}</button>{/if}
+            {/if}
+          </details>
         </section>
       </main>
     {:else}
@@ -1383,7 +1561,7 @@
                   <button
                     class="book"
                     class:selected={inspected?.id === g.id}
-                    class:muted={excluded.has(g.id)}
+                    class:muted={omitted.has(g.id)}
                     aria-pressed={inspected?.id === g.id}
                     title={g.name}
                     on:click={() => (focused = g.id)}
@@ -1391,8 +1569,8 @@
                     <span class="cover">
                       <Art game={g} enabled={artwork} />
                       {#if active === g.id}<span class="tag live"><i></i>{t.playing}</span>
-                      {:else if excluded.has(g.id) || g.status || pin === g.id}<span class="tag"
-                          >{excluded.has(g.id) ? t.skipped : g.status ? t[g.status] : t.sort}</span
+                      {:else if omitted.has(g.id) || g.status || pin === g.id}<span class="tag"
+                          >{postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : g.status ? t[g.status] : t.sort}</span
                         >{/if}
                     </span>
                     <span class="caption"
@@ -1414,7 +1592,7 @@
                 >
                 <tbody>
                   {#each pageGames as g (g.id)}
-                    <tr class:live={active === g.id} class:muted={excluded.has(g.id)}>
+                    <tr class:live={active === g.id} class:muted={omitted.has(g.id)}>
                       <td>{positions.get(g.id) ?? '—'}</td>
                       <td
                         ><button
@@ -1427,13 +1605,13 @@
                           ><span>{g.name || '—'}<small>AppID {g.id}</small></span></button
                         ></td
                       >
-                      <td>{excluded.has(g.id) ? t.skipped : t[g.status || 'pending']}</td><td
+                      <td>{postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.status || 'pending']}</td><td
                         >{g.count}</td
                       >
                       {#if !job && !restored}
                         <td
                           ><div class="actions">
-                            {#if !excluded.has(g.id)}<button
+                            {#if !omitted.has(g.id)}<button
                                 class="quiet"
                                 class:chosen={pin === g.id}
                                 title={pin === g.id ? t.unpin : t.first}
@@ -1442,10 +1620,10 @@
                               >{/if}
                             <button
                               class="quiet"
-                              aria-label={(excluded.has(g.id) ? t.restore : t.exclude) + ' ' + g.name}
-                              title={excluded.has(g.id) ? t.restore : t.exclude}
+                              aria-label={(omitted.has(g.id) ? t.restore : t.exclude) + ' ' + g.name}
+                              title={omitted.has(g.id) ? t.restore : t.exclude}
                               on:click={() => toggle(g.id)}
-                              >{#if excluded.has(g.id)}<Plus />{:else}<Minus />{/if}</button
+                              >{#if omitted.has(g.id)}<Plus />{:else}<Minus />{/if}</button
                             >
                           </div></td
                         >
@@ -1473,7 +1651,7 @@
                   <div>
                     <dt>{t.state}</dt>
                     <dd class:green={active === g.id}>
-                      {excluded.has(g.id) ? t.skipped : t[g.status || 'pending']}
+                      {postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.status || 'pending']}
                     </dd>
                   </div>
                   <div>
@@ -1491,14 +1669,14 @@
                 </dl>
                 {#if !job && !restored}
                   <div class="options">
-                    {#if !excluded.has(g.id)}<button
+                    {#if !omitted.has(g.id)}<button
                         class:chosen={pin === g.id}
                         on:click={() => prioritize(g.id)}
                         ><ArrowUpToLine />{pin === g.id ? t.unpin : t.first}</button
                       >{/if}
                     <button on:click={() => only(g.id)}><Gamepad2 />{t.only}</button>
                     <button class="quiet" on:click={() => toggle(g.id)}
-                      >{#if excluded.has(g.id)}<Plus />{t.restore}{:else}<Minus
+                      >{#if omitted.has(g.id)}<Plus />{t.restore}{:else}<Minus
                         />{t.exclude}{/if}</button
                     >
                   </div>
@@ -1506,6 +1684,7 @@
                   <div class="checkTime">
                     <Clock3 />{lastCheck ? t.last + ' · ' + lastCheck : t.waiting}
                   </div>
+                  <small class:clock-warning={clock === 'clockStale'}>{t[clock]}{playMinutes == null ? '' : ' · ' + duration(playMinutes * 60, t)}</small>
                 {/if}
                 {#if results[g.id]}<small class="note">{t.notice}</small>{/if}
               </div>
@@ -1563,8 +1742,8 @@
         </div>
         {#if current}
           <div class="timer">
-            <div><span>{duration(displayIdle, t)} {t.idle}</span><span>{duration(minutes * 60, t)}</span></div>
-            <progress aria-label={t.rotation} value={displayIdle} max={minutes * 60}></progress>
+            <div><span>{duration(displayIdle, t)} {t.idle}</span><span>{duration(effectiveLimit, t)}</span></div>
+            <progress aria-label={t.rotation} value={displayIdle} max={effectiveLimit}></progress>
           </div>
         {:else if !job}
           {@render rotate()}
