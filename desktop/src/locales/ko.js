@@ -1,4 +1,7 @@
 export default {
+  verifying: '남은 카드 수 확인 중…',
+  confirmed: '확인된 항목',
+  deferred: '보류된 확인',
   previousPage: '이전 페이지',
   nextPage: '다음 페이지',
   otherGames: '조회 시 실행 중이던 다른 게임',

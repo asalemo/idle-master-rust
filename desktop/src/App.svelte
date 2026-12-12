@@ -238,6 +238,7 @@
   $: busy = job === 'run'
   $: current = games.find((g) => g.id === active)
   $: demo = session === 'demo'
+  $: scanTitle = scan?.type === 'verifying' ? t.verifying : t.loading
   $: canRecover = demo || session === 'rust'
   $: enabled = demo ? saveDemo : session === 'rust' && saveSteam
   function browse(name) {
@@ -417,6 +418,11 @@
     excluded = new Set(excluded)
   }
   function update(e) {
+    if (stopping && ['scan', 'verifying', 'plan', 'recovery'].includes(e.type)) return
+    if (e.type === 'verifying') {
+      scan = { ...e, pages: e.total }
+      return
+    }
     if (e.type === 'scan') {
       scan = e
       return
@@ -449,6 +455,8 @@
       games = e.games
       scan = null
       log(t.games + ' · ' + games.length + ' / ' + t.hidden + ' · ' + e.private)
+      if (e.checked) log(t.confirmed + ' · ' + e.resolved + ' / ' + e.checked)
+      if (e.deferred) log(t.deferred + ' · ' + e.deferred, true)
       if (e.unknown) log(t.unknown + ' · ' + e.unknown, true)
       if (e.running == null) log(t.active + ' · ?', true)
     }
@@ -822,14 +830,14 @@
       <div class="sign">
         {@render warning()}
         {#if job}
-          <h1>{qrReady ? t.scan : t.loading}</h1>
+          <h1>{qrReady ? t.scan : scanTitle}</h1>
           {#if qrReady}
             <p>{t.qrHint}</p>
             <button class="primary" disabled={stopping} on:click={confirmQr}
               ><CircleCheck />{t.confirm}</button
             >
           {:else}
-            <progress aria-label={t.loading} max={scan?.pages || 1} value={scan?.index}></progress>
+            <progress aria-label={scanTitle} max={scan?.pages || 1} value={scan?.index}></progress>
             {#if scan}<p role="status">{scan.index} / {scan.pages}</p>{/if}
           {/if}
           <button class="quiet" disabled={stopping} on:click={stop}
@@ -1285,17 +1293,19 @@
                   ? t.stopping
                   : paused
                     ? t.paused
-                    : busy
-                      ? t.wait
-                      : job
-                        ? job === 'install'
-                          ? t.installing
-                          : t.loading
-                        : finished
-                          ? t.finished
-                          : demo
-                            ? t.demo
-                            : t.ready}</strong
+                    : scan
+                      ? scanTitle
+                      : busy
+                        ? t.wait
+                        : job
+                          ? job === 'install'
+                            ? t.installing
+                            : t.loading
+                          : finished
+                            ? t.finished
+                            : demo
+                              ? t.demo
+                              : t.ready}</strong
               >
               <small
                 >{scan

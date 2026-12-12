@@ -1,4 +1,7 @@
 export default {
+  verifying: 'Zähler werden geprüft…',
+  confirmed: 'Bestätigte Zähler',
+  deferred: 'Zurückgestellte Prüfungen',
   previousPage: 'Vorherige Seite',
   nextPage: 'Nächste Seite',
   otherGames: 'Andere aktive Spiele beim Scan',

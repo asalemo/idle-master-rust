@@ -1,4 +1,7 @@
 export default {
+  verifying: 'Verifica dei contatori…',
+  confirmed: 'Contatori confermati',
+  deferred: 'Verifiche rinviate',
   previousPage: 'Pagina precedente',
   nextPage: 'Pagina successiva',
   otherGames: 'Altri giochi attivi durante la scansione',

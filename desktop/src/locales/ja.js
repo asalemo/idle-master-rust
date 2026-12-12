@@ -1,4 +1,7 @@
 export default {
+  verifying: '残り枚数を確認中…',
+  confirmed: '確認済みの件数',
+  deferred: '保留中の確認',
   previousPage: '前のページ',
   nextPage: '次のページ',
   otherGames: 'スキャン時に起動していた他のゲーム',

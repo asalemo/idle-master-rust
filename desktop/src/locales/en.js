@@ -1,4 +1,7 @@
 export default {
+  verifying: 'Checking counters…',
+  confirmed: 'Counters confirmed',
+  deferred: 'Checks deferred',
   previousPage: 'Previous page',
   nextPage: 'Next page',
   otherGames: 'Other games active at scan time',

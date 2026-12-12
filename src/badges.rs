@@ -299,10 +299,11 @@ pub fn fetch(
     remember: bool,
     summary: bool,
 ) -> Result<()> {
-    let (_, items, index) = scan(check_only, source, remember)?;
+    let (web, mut items, index) = scan(check_only, source, remember)?;
     if check_only {
         return Ok(());
     }
+    crate::queue::verify_summary(&web, &mut items)?;
     let mut total = 0u64;
     let mut unknown = 0;
     let mut eligible = 0;

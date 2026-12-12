@@ -1,4 +1,7 @@
 export default {
+  verifying: '正在核对掉落数量…',
+  confirmed: '已确认的计数',
+  deferred: '延后检查',
   previousPage: '上一页',
   nextPage: '下一页',
   otherGames: '扫描时运行的其他游戏',

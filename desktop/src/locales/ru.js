@@ -1,4 +1,7 @@
 export default {
+  verifying: 'Проверка счётчиков…',
+  confirmed: 'Подтверждённые счётчики',
+  deferred: 'Отложенные проверки',
   previousPage: 'Предыдущая страница',
   nextPage: 'Следующая страница',
   otherGames: 'Другие игры при проверке',

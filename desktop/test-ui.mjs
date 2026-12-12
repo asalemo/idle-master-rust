@@ -124,6 +124,11 @@ try {
           )
             throw new Error('Annulée')
         }
+        if (window.holdCheck) {
+          send({ type: 'verifying', index: 4, total: 18 })
+          await new Promise((resolve) => (finish = resolve))
+          return
+        }
         if (args.action === 'diagnose')
           send({ type: 'diagnosis', id: 9876, detail: 'missing', count: null })
         const ids = [101, 102, 103, 107, 108, 109, 110, 111]
@@ -144,7 +149,8 @@ try {
         }))
         const games =
           args.action === 'run' ? args.selection[0].map((id) => plan.find((g) => g.id === id)) : plan
-        send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: 0 })
+        send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: 0,
+          ...(args.session !== 'demo' ? { checked: 18, resolved: 16, deferred: 3 } : {}) })
         if (args.action === 'preview' && args.recovery === 'save')
           send({ type: 'recovery', ids: [110, 101] })
         if (args.action === 'run') {
@@ -358,6 +364,15 @@ try {
     .getByText(/Aucune session/)
     .waitFor()
   await click('QR code Steam')
+  await source.selectOption('rust')
+  await page.evaluate(() => (window.holdCheck = true))
+  await click(fr.read)
+  await page.getByText('4 / 18', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('progressbar').getAttribute('max'), '18')
+  await click(fr.stop)
+  await button(fr.read).waitFor()
+  assert.equal(await shelf.count(), 0)
+  await page.evaluate(() => (window.holdCheck = false))
   await source.selectOption('new')
   assert.ok(await button('Lire les badges').isDisabled())
   await page.getByLabel('steamLoginSecure').fill('synthetic')
@@ -376,6 +391,8 @@ try {
   assert.equal(await shelf.count(), 1)
   await page.getByRole('searchbox').fill('')
   await tab('Diagnostics')
+  await page.getByRole('log').getByText(/Compteurs confirmés · 16 \/ 18/).waitFor()
+  await page.getByRole('log').getByText(/Vérifications différées · 3/).waitFor()
   await click('Vérifier les compteurs')
   await page.getByText(/9876/).waitFor()
   assert.deepEqual(await page.evaluate(() => [window.lastSource, window.hasToken]), ['memory', false])
