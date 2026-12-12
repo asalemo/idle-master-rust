@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-rc.4
+# Idle Master Rust 2.0.0-rc.5
 
 [Français](#français) · [English](#english)
 

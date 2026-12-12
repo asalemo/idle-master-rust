@@ -1,4 +1,4 @@
-// Assemble only the six named downloads after native tests have succeeded on all hosts.
+// Assemble only the seven named downloads after native tests have succeeded on all hosts.
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -11,6 +11,7 @@ export const downloads = [
   'win32-x64.zip',
   'darwin-arm64.dmg',
   'darwin-arm64.tar.gz',
+  'linux-x64.AppImage',
   'linux-x64.deb',
   'linux-x64.tar.gz',
 ].map((suffix) => 'IdleMaster-' + version + '-' + suffix)
@@ -21,7 +22,7 @@ export function assemble(source, destination) {
   const names = readdirSync(source, { withFileTypes: true })
   const allowed = new Set(downloads.flatMap((name) => [name, name + '.sha256']))
   if (names.length !== allowed.size || !names.every((f) => f.isFile() && allowed.has(f.name)))
-    throw new Error('Expected exactly six packages and their checksums')
+    throw new Error('Expected exactly seven packages and their checksums')
   const hashes = new Map()
   for (const name of downloads) {
     const file = join(source, name)
@@ -50,5 +51,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!source || !destination)
     throw new Error('Usage: node packaging/assemble.mjs <artifacts> <new directory>')
   assemble(source, destination)
-  console.log('Verified six packages for ' + version + ' and included two guides and SHA256SUMS.txt')
+  console.log('Verified seven packages for ' + version + ' and included two guides and SHA256SUMS.txt')
 }

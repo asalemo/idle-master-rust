@@ -1,12 +1,13 @@
-# Idle Master Rust 2.0.0-rc.4
+# Idle Master Rust 2.0.0-rc.5
 
 [Inventory test](GUIDE.md#verify-cards-and-rotation) · [Test de réception](GUIDE.md#vérifier-les-cartes-et-la-rotation)
 
 | Platform | Installer | Portable |
 | --- | --- | --- |
-| Windows x64 | `IdleMaster-2.0.0-rc.4-win32-x64.msi` | `IdleMaster-2.0.0-rc.4-win32-x64.zip` |
-| macOS Apple Silicon | `IdleMaster-2.0.0-rc.4-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.4-darwin-arm64.tar.gz` |
-| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.4-linux-x64.deb` | `IdleMaster-2.0.0-rc.4-linux-x64.tar.gz` |
+| Windows x64 | `IdleMaster-2.0.0-rc.5-win32-x64.msi` | `IdleMaster-2.0.0-rc.5-win32-x64.zip` |
+| macOS Apple Silicon | `IdleMaster-2.0.0-rc.5-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.5-darwin-arm64.tar.gz` |
+| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.5-linux-x64.deb` | `IdleMaster-2.0.0-rc.5-linux-x64.tar.gz` |
+| Linux x64 | — | `IdleMaster-2.0.0-rc.5-linux-x64.AppImage` |
 
 ## English
 

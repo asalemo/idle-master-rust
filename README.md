@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-rc.4
+# Idle Master Rust 2.0.0-rc.5
 
 [Published releases](https://github.com/asalemo/idle-master-rust/releases) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 

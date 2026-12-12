@@ -21,6 +21,7 @@ assert.deepEqual(packageVersions('2.0.0-rc.2'), { msi: '2.0.62', deb: '2.0.0~rc.
 assert.deepEqual(packageVersions('2.0.0-rc.3'), { msi: '2.0.63', deb: '2.0.0~rc.3' })
 assert.deepEqual(packageVersions('2.0.0-beta.2'), { msi: '2.0.32', deb: '2.0.0~beta.2' })
 assert.deepEqual(packageVersions('2.0.0-rc.4'), { msi: '2.0.64', deb: '2.0.0~rc.4' })
+assert.deepEqual(packageVersions('2.0.0-rc.5'), { msi: '2.0.65', deb: '2.0.0~rc.5' })
 const stages = [
   '2.0.0-alpha.1',
   '2.0.0-alpha.29',
@@ -30,6 +31,7 @@ const stages = [
   '2.0.0-rc.2',
   '2.0.0-rc.3',
   '2.0.0-rc.4',
+  '2.0.0-rc.5',
   '2.0.0',
   '2.0.1-alpha.1',
   '2.0.1',
@@ -83,7 +85,7 @@ console.log('Installer versions and missing signing identities checked')
 const temp = mkdtempSync(join(tmpdir(), 'idle-master-fixture-'))
 const output = join(temp, 'bundle')
 try {
-  assert.throws(() => assemble(temp, output), /six packages/)
+  assert.throws(() => assemble(temp, output), /seven packages/)
   for (const name of downloads) {
     assert.ok(read('RELEASE.md').includes(name))
     const path = join(temp, name)
@@ -95,8 +97,8 @@ try {
   assert.throws(() => assemble(temp, output), /Mismatched checksum/)
   writeFileSync(changed, 'synthetic ' + downloads[0])
   assemble(temp, output)
-  assert.equal(readdirSync(output).length, 9)
-  assert.equal(readFileSync(join(output, 'SHA256SUMS.txt'), 'utf8').trim().split('\n').length, 8)
+  assert.equal(readdirSync(output).length, 10)
+  assert.equal(readFileSync(join(output, 'SHA256SUMS.txt'), 'utf8').trim().split('\n').length, 9)
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
