@@ -1693,8 +1693,10 @@ checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
 
 [[package]]
 name = "idle-master-desktop"
-version = "2.0.0-rc.2"
+version = "2.0.0-rc.3"
 dependencies = [
+ "base64 0.23.1",
+ "minisign-verify",
  "reqwest",
  "semver",
  "serde_json",

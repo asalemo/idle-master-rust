@@ -1,14 +1,16 @@
-# Idle Master Rust 2.0.0-rc.2
+# Idle Master Rust 2.0.0-rc.3
 
-[English guide](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.2/GUIDE.md#english) · [Guide français](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.2/GUIDE.md#français)
+[Inventory test](GUIDE.md#verify-cards-and-rotation) · [Test de réception](GUIDE.md#vérifier-les-cartes-et-la-rotation)
 
 | Platform | Installer | Portable |
 | --- | --- | --- |
-| Windows x64 | `IdleMaster-2.0.0-rc.2-win32-x64.msi` | `IdleMaster-2.0.0-rc.2-win32-x64.zip` |
-| macOS Apple Silicon | `IdleMaster-2.0.0-rc.2-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.2-darwin-arm64.tar.gz` |
-| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.2-linux-x64.deb` | `IdleMaster-2.0.0-rc.2-linux-x64.tar.gz` |
+| Windows x64 | `IdleMaster-2.0.0-rc.3-win32-x64.msi` | `IdleMaster-2.0.0-rc.3-win32-x64.zip` |
+| macOS Apple Silicon | `IdleMaster-2.0.0-rc.3-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.3-darwin-arm64.tar.gz` |
+| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.3-linux-x64.deb` | `IdleMaster-2.0.0-rc.3-linux-x64.tar.gz` |
 
 ## English
+
+You can now browse during badge checks, minimize to the tray and compare estimated drops with new inventory cards. The app separates known sale badges from missing game counters. Settings include optional login startup, card notifications and 30 days of daily totals. The estimate uses recent active time.
 
 This release candidate checks up to 24 unclear badge counts automatically and shows the results in Diagnostics. It suggests a saved sign-in source without opening the vault at startup. On Windows you can use the existing C# session in read-only mode. Choose one package above, check its hash against `SHA256SUMS.txt` and follow the included guide. Windows requires WebView2.
 
@@ -20,6 +22,8 @@ This release candidate checks up to 24 unclear badge counts automatically and sh
 **Testing limits.** The automated tests use synthetic data. Live sign-in and drops still need testing. These files have no verified publisher signature. The macOS application has an ad hoc signature and lacks notarization. Follow your system’s security guidance. Do not share session cookies, QR codes or account information in bug reports.
 
 ## Français
+
+Vous pouvez parcourir la bibliothèque pendant les contrôles, réduire la fenêtre et comparer les gains estimés aux cartes apparues dans l’inventaire. Les badges de soldes connus sont classés séparément. Le démarrage à la connexion, les notifications et les totaux quotidiens sur 30 jours sont facultatifs. L’estimation repose sur le temps actif récent.
 
 Cette version vérifie automatiquement jusqu’à 24 compteurs incomplets et affiche le bilan dans Diagnostics. Elle propose une source de connexion sans ouvrir le coffre au démarrage. Sous Windows, la session C# reste accessible en lecture seule. Choisissez un seul paquet dans le tableau, vérifiez son empreinte avec `SHA256SUMS.txt` puis suivez le guide inclus. Windows nécessite WebView2.
 

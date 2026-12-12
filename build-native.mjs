@@ -188,6 +188,14 @@ if (release) {
     const binary = join(dir, 'idle-master-cli' + suffix)
     run(binary, ['--help'], dir)
     run(process.execPath, ['test-ui.mjs', binary], desktop)
+    const verifierBuild = execFileSync('cargo', [
+      'build', '--locked', '--release', '--example', 'verify_update', '--message-format=json-render-diagnostics',
+    ], { cwd: join(desktop,'src-tauri'), stdio: ['ignore','pipe','inherit'], encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024, windowsHide: true })
+    const verifier = verifierBuild.trim().split(/\r?\n/).map((line) => JSON.parse(line))
+      .find((m) => m.target?.name === 'verify_update' && m.executable)?.executable
+    if (!verifier) throw new Error('Missing update verifier')
+    run(process.execPath, ['packaging/test-signature.mjs',verifier])
   }
   if (makeInstaller) installer({ root, output, version, files, archive, sign, notarize })
   // The updater needs a single application bundle. Guides stay in the manual download.

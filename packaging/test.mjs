@@ -18,6 +18,7 @@ for (const path of ['desktop/src/App.svelte', 'GUIDE.md', 'README.md', 'README.f
 }
 assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.1' })
 assert.deepEqual(packageVersions('2.0.0-rc.2'), { msi: '2.0.62', deb: '2.0.0~rc.2' })
+assert.deepEqual(packageVersions('2.0.0-rc.3'), { msi: '2.0.63', deb: '2.0.0~rc.3' })
 assert.deepEqual(packageVersions('2.0.0-beta.2'), { msi: '2.0.32', deb: '2.0.0~beta.2' })
 const stages = [
   '2.0.0-alpha.1',
@@ -26,6 +27,7 @@ const stages = [
   '2.0.0-beta.2',
   '2.0.0-rc.1',
   '2.0.0-rc.2',
+  '2.0.0-rc.3',
   '2.0.0',
   '2.0.1-alpha.1',
   '2.0.1',
@@ -68,6 +70,12 @@ for (const [args, reason] of [
   assert.equal(child.status, 1)
   assert.match(child.stderr, reason)
 }
+const unsigned = spawnSync(process.execPath, [fileURLToPath(new URL('sign-update.mjs',import.meta.url))], {
+  env: { ...env, IDLE_UPDATE_PUBKEY: '', TAURI_SIGNING_PRIVATE_KEY: '', TAURI_SIGNING_PRIVATE_KEY_PATH: '' },
+  encoding: 'utf8', windowsHide: true, timeout: 8000,
+})
+assert.equal(unsigned.status, 1)
+assert.match(unsigned.stderr, /existing Tauri signing identity/)
 console.log('Installer versions and missing signing identities checked')
 
 const temp = mkdtempSync(join(tmpdir(), 'idle-master-fixture-'))

@@ -1,10 +1,14 @@
-# Idle Master Rust 2.0.0-rc.2
+# Idle Master Rust 2.0.0-rc.3
 
 [Published releases](https://github.com/asalemo/idle-master-rust/releases) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
 ## Try the release candidate
+
+Browse the library as soon as the first privacy check finishes. You can search while counters are checked. **Start** becomes available when the final selection is ready. Diagnostics separates known sale badges from unreadable game counters.
+
+The [inventory and rotation test](GUIDE.md#verify-cards-and-rotation) compares a badge decrease with new matching cards in your Steam inventory. An incomplete inventory leaves the decrease unconfirmed. Use the tray button to keep a pass running in the background. Login startup, notifications and 30-day history are optional.
 
 Check the suggested sign-in method and choose **Read badges**. Idle Master automatically checks up to 24 non-private games with unclear counts against their individual badges. **Diagnostics** shows the result and lets you run a full check.
 
@@ -93,6 +97,8 @@ From the repository root, use the following commands on Windows.
 ```powershell
 # Show local source availability without opening a vault or contacting Steam
 cargo run --locked -- session-status
+# Read one inventory snapshot without saving it or starting a game
+cargo run --locked -- inventory-check --desktop
 # Validate the existing Idle Master Windows session without copying it to disk
 cargo run --locked -- check-steam --desktop
 # Read all pages and print totals only
@@ -115,6 +121,8 @@ Output lists AppID, remaining drops and game title. Foil badges and confirmed ze
 
 ### Diagnose unknown counts
 
+Known event badges are excluded separately. The [Summer Sale 2024](https://www.steamcardexchange.net/index.php?gamepage-appid-2861690) and [Winter Sale 2024](https://www.steamcardexchange.net/index.php?gamepage-appid-2861720) have distinct badge IDs. A missing counter alone never classifies another title as an event.
+
 The `badges` and `queue` commands check up to 24 missing, empty or unrecognized counters after the privacy check. Requests are spaced out. The desktop rechecks only selected games with missing counts when you start a pass. Confirmed zeroes leave the queue. An unreadable badge remains unknown and is excluded from the total. Run `cargo run --locked -- diagnose` for a full read-only comparison, including deferred checks. Use `--desktop` for the Windows C# source.
 
 ## One game
@@ -132,7 +140,7 @@ Preview is read-only. It checks Steam privacy, reports aggregate counts and comp
 ```powershell
 .\target\debug\idle-master-cli.exe queue --desktop
 # Live activity, one game at a time. Stop with Ctrl+C.
-.\target\debug\idle-master-cli.exe queue --desktop --run --minutes 3
+.\target\debug\idle-master-cli.exe queue --desktop --run --inventory --minutes 3
 ```
 
 Omit `--desktop` to use the Rust session or a masked prompt. The default timeout is 120 minutes (range 1–1440). A short timeout tests rotation and does not predict when Steam will award a card.
@@ -148,3 +156,5 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. Auto-resume keeps the active time already spent with an unchanged badge. A changed count resets the timer. The queue briefly reuses parsed AppID and PID pairs from unchanged process logs in memory. It still checks process liveness on every scan. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. Verify deliveries separately in your Steam inventory. No rate history is persisted.
+
+Use `--inventory` with `queue --run` for in-memory checks against Steam Community inventory 753, context 6. The engine requires a complete baseline, a badge decrease and a new trading card asset for that game. The check is bounded to six pages of up to 2,000 items. Invalid data, a rate limit or a timeout leaves the drop unconfirmed and disables further inventory checks for that pass. No trade or purchase is initiated.

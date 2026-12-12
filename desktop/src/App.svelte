@@ -911,7 +911,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0-rc.2</span>
+      <span>Idle Master · 2.0.0-rc.3</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -1161,7 +1161,7 @@
           </dl>
           <small class="note">{t.etaHint}</small>
           {#if !demo && stockAvailable !== null}
-            <p class="receipt" role="status">{t.inventoryCount} · <strong>{num(receipts, language)}</strong></p>
+            <p class="receipt" role="status">{t.inventoryCount} · <strong>{stockAvailable || receipts ? num(receipts, language) : '—'}</strong></p>
             {#if !stockAvailable}<p class="note">{t.inventoryUnavailable}</p>{/if}
           {/if}
           {#if !demo && keepDays && Object.keys(days).length}
@@ -1457,19 +1457,19 @@
                     ? t.paused
                     : pendingCatalog
                       ? t.preliminary
-                    : scan
-                      ? scanTitle
-                      : busy
-                        ? t.wait
-                        : job
-                          ? job === 'install'
-                            ? t.installing
-                            : t.loading
-                          : finished
-                            ? t.finished
-                            : demo
-                              ? t.demo
-                              : t.ready}</strong
+                      : scan
+                        ? scanTitle
+                        : busy
+                          ? t.wait
+                          : job
+                            ? job === 'install'
+                              ? t.installing
+                              : t.loading
+                            : finished
+                              ? t.finished
+                              : demo
+                                ? t.demo
+                                : t.ready}</strong
               >
               <small
                 >{scan

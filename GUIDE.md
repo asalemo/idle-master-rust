@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-rc.2
+# Idle Master Rust 2.0.0-rc.3
 
 [Français](#français) · [English](#english)
 
@@ -45,6 +45,18 @@ Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant** hors s
 - **Saisie manuelle** — utilisez uniquement votre propre valeur de session Steam Community dans le champ masqué puis **Lire les badges**. Ne communiquez jamais cette valeur, un QR ou un mot de passe. **Session mémorisée** réutilise le coffre Rust. La source C# est facultative sous Windows.
 - Lire les badges ne lance aucun jeu. Sur le badge Steam du jeu choisi, relevez les cartes restant à obtenir. Comparez au chiffre de la fiche. Choisissez **Sélectionner ce jeu seul**, vérifiez qu’il reste un seul jeu sélectionné, puis **Démarrer**. L’activité peut être visible dans Steam et compter comme du temps de jeu. **Arrêter** termine le passage. Une requête déjà partie peut prendre jusqu’à 20 secondes.
 - Une baisse du compteur est une estimation. Vérifiez la réception dans l’inventaire Steam. Un délai de 3 minutes teste la rotation, sans prédire les gains. Steam décide de l’attribution des cartes.
+
+### Vérifier les cartes et la rotation
+
+1. Dans **Réglages**, vérifiez que **Vérifier les nouvelles cartes dans l’inventaire** est activé. Cette option est active par défaut. Les notifications et l’historique sont facultatifs. Revenez à la bibliothèque et choisissez deux jeux non privés. Notez le nombre de cartes restantes sur chaque badge.
+2. Réglez la rotation sur **3 min**. Pendant la vérification des compteurs, la bibliothèque provisoire permet la recherche et la consultation. Attendez la sélection finale pour lancer le passage. **Diagnostics** distingue les badges des soldes d’été et d’hiver 2024 des compteurs de jeux absents, vides ou non reconnus.
+3. Dans **Statistiques**, comparez les baisses de compteur aux **Cartes vues dans l’inventaire**. Le moteur prend une référence en mémoire au début du passage. Après une baisse, il recherche les nouvelles cartes du même jeu. Un achat ou un échange simultané peut aussi ajouter une carte. Évitez les deux pendant le test. En cas de réponse incomplète, de retard ou d’indisponibilité, vérifiez directement l’inventaire. L’application ne confirme jamais une réception sur la seule baisse du compteur.
+4. Après 180 secondes actives sans changement, **Diagnostics** doit indiquer la rotation. Une baisse remet le délai à zéro. Une pause suspend le chronomètre. L’estimation de durée utilise les deux dernières heures actives et demande au moins trois baisses dans cette période.
+5. Notez le jeu, les compteurs avant et après, les nouvelles cartes visibles dans Steam, l’heure de rotation et le jeu suivant. Remettez **2 h** après le test. Une rotation sans carte ne confirme aucune attribution.
+
+**Arrière-plan.** Le bouton de réduction masque la fenêtre après création de l’icône. Utilisez son menu pour rouvrir ou quitter. Relancer le programme réaffiche aussi la fenêtre. Fermer normalement termine le passage. Le démarrage à la connexion ouvre uniquement l’application. Il ne valide aucune session et ne lance aucun jeu.
+
+**Données locales.** L’historique facultatif regroupe uniquement les totaux quotidiens confirmés sur cet appareil, tous comptes confondus. Désactivez-le ou utilisez **Effacer l’historique** pour le supprimer. Les journées de plus de 30 jours sont écartées à l’ouverture ou à la prochaine écriture. Les notifications omettent les jeux et le compte. Le système peut les conserver. L’inventaire reste en mémoire pendant le passage.
 
 ### Sessions et compteurs
 
@@ -106,6 +118,18 @@ Use **Settings → Updates → Check now** outside simulation. Automatic checks 
 - **Manual entry** — use only your own Steam Community session value in the masked field, then **Read badges**. Never share that value, a QR or a password. **Saved session** uses the Rust vault. The C# source is optional on Windows.
 - Reading badges starts no game. Compare the selected game's remaining drops with its Steam badge. Choose **Select only this game**, verify that exactly one game is selected and choose **Start**. Activity can be visible on Steam and affect playtime. **Stop** ends the pass. A pending request can take up to 20 seconds to finish.
 - Decreases are estimates. Check inventory for actual deliveries. Three minutes tests rotation. Steam decides when to award cards.
+
+### Verify cards and rotation
+
+1. In **Settings**, leave **Check new cards in Steam inventory** enabled. This is on by default. Notifications and history are optional. Pick two non-private games and note each Steam badge count.
+2. Set rotation to **3 min**. You can browse and search the preliminary library while individual checks run. Wait for the final selection before starting. **Diagnostics** separates the 2024 Summer and Winter Sale badges from absent, empty and unrecognized game counters.
+3. In **Statistics**, compare decreases with **Cards seen in inventory**. The engine takes an in-memory baseline at the beginning of the pass. After a decrease it looks for new cards from the same game. Trades or purchases may add cards too, so avoid both during the test. If Steam is slow or returns an incomplete inventory, check Steam directly. A badge decrease alone never confirms receipt.
+4. After 180 active seconds without a change, **Diagnostics** should show the rotation. A decrease resets the timer. Pauses suspend it. The estimate uses the last two active hours and requires at least three drops during that time.
+5. Record the game, before and after counts, new cards visible in Steam, rotation time and next game. Restore **2 h** after testing. Rotation without a new card does not confirm delivery.
+
+**Background operation.** The tray button hides the window after creating the icon. Restore or quit from its menu. Relaunching the program also restores it. Closing the window normally ends the pass. Login startup opens only the application and never signs in or starts games.
+
+**Local data.** Optional history stores daily confirmed totals across all accounts on this device. Disable it or use **Clear history** to delete it. Days outside the last 30 calendar days are removed on startup or the next write. Notifications omit account and game names. Your operating system may retain them. Inventory data stays in memory during the pass.
 
 ### Saved sessions and counters
 

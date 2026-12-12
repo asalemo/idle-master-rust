@@ -59,18 +59,17 @@ fn select(doc: &Value, current: &str, target: &str) -> Result<Option<Release>> {
         return Ok(None);
     }
     let assets = doc["assets"].as_array().ok_or(())?;
-    let has = |filename: &str| {
-        assets.iter().any(|a| {
-            a["state"] == "uploaded"
-                && a["name"] == filename
-                && a["size"].as_u64().is_some_and(|s| s > 0)
-        })
+    let has = |filename: &str, limit: u64| {
+        let mut matches = assets.iter().filter(|a| a["name"] == filename);
+        matches.next().is_some_and(|a| {
+            a["state"] == "uploaded" && a["size"].as_u64().is_some_and(|s| s > 0 && s <= limit)
+        }) && matches.next().is_none()
     };
-    if !has(&artifact(&version, target)) {
+    if !has(&artifact(&version, target), u64::MAX) {
         return Ok(None);
     }
     let update = update_asset(&version, target);
-    let signed = has(&update) && has(&format!("{update}.sig"));
+    let signed = has(&update, 128 * 1024 * 1024) && has(&format!("{update}.sig"), 16384);
     Ok(Some(Release { version, signed }))
 }
 
@@ -310,6 +309,20 @@ mod tests {
             assert!(pick(&d).is_none());
         }
     }
+    #[test]
+    fn duplicate_or_oversized_downloads_cannot_trigger_installation() {
+        let pick = |d: &Value| select(d, "2.0.0-rc.3", "win32-x64.msi").unwrap();
+        let mut d = fixture();
+        let duplicate = d["assets"][0].clone();
+        d["assets"].as_array_mut().unwrap().push(duplicate);
+        assert!(pick(&d).is_none());
+        for (index, size) in [(0, 128 * 1024 * 1024 + 1), (1, 16385)] {
+            let mut d = fixture();
+            d["assets"][index]["size"] = json!(size);
+            assert!(!pick(&d).unwrap().signed);
+        }
+    }
+
     #[test]
     fn only_a_missing_latest_release_is_empty() {
         use reqwest::StatusCode;

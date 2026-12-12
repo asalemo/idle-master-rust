@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-rc.2
+# Idle Master Rust 2.0.0-rc.3
 
 [Versions publiées](https://github.com/asalemo/idle-master-rust/releases) · [Guide en français](GUIDE.md#français) · [Notes de version](RELEASE.md#français) · [English](README.md)
 
@@ -15,6 +15,10 @@ Idle Master Rust affiche les jeux Steam pour lesquels le badge indique encore de
 Téléchargez un seul paquet dans les [versions publiées](https://github.com/asalemo/idle-master-rust/releases). Le fichier `SHA256SUMS.txt` permet de vérifier l’intégrité du téléchargement. L’éditeur de cette version de test n’a pas de signature vérifiée. Le paquet macOS n’est pas notarié. Respectez les avertissements de votre système.
 
 ## Essayer en trois minutes
+
+La bibliothèque devient consultable dès le premier contrôle de confidentialité. Vous pouvez chercher un jeu pendant la vérification des compteurs. **Démarrer** devient disponible lorsque la sélection est prête. **Diagnostics** distingue les badges de soldes connus des compteurs de jeux illisibles.
+
+Le [test de réception et de rotation](GUIDE.md#vérifier-les-cartes-et-la-rotation) compare la baisse du compteur aux nouvelles cartes du même jeu dans l’inventaire. Le bouton de réduction permet de continuer en arrière-plan. Le démarrage à la connexion, les notifications et l’historique sur 30 jours sont facultatifs.
 
 Vérifiez la source proposée puis cliquez sur **Lire les badges**. Sous Windows, la session C# peut être utilisée sans être copiée. L’application consulte automatiquement jusqu’à 24 badges individuels lorsque leur compteur manque dans la liste. **Diagnostics** affiche le bilan et permet de demander une vérification complète.
 

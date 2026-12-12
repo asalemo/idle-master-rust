@@ -24,6 +24,10 @@ These steps are for the release owner. Keep private keys outside source control,
 
 ## Update trust
 
+The verified build runs an offline signature test with a disposable key. It checks a valid fixture and rejects tampered data, unrelated keys, unsigned versions and ambiguous version fields. This exercises the release gate without access to any publisher credential.
+
+On a trusted signing host, first complete a stable native build with `--release --installer --verify --sign`, the pinned `IDLE_UPDATE_PUBKEY` and the required publisher identity. Add `--notarize` for macOS. Then supply the existing Tauri signing key to the protected release environment only, using `TAURI_SIGNING_PRIVATE_KEY_PATH` or `TAURI_SIGNING_PRIVATE_KEY`. With a [Tauri CLI supporting version binding](https://v2.tauri.app/reference/cli/#signer-sign), run `node packaging/sign-update.mjs` from the repository root. The command checks the artifact digest, checks platform trust, asks Tauri to sign the versioned payload and validates the detached signature against the pinned public key. Publish the matching payload and signature only after all checks pass. Prerelease builds cannot run this signing step.
+
 Manual checks read the project's [latest release endpoint](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). A stable tag such as `v2.0.0` must include an uploaded, nonempty `IdleMaster-2.0.0-win32-x64.msi`, `IdleMaster-2.0.0-darwin-arm64.dmg` or `IdleMaster-2.0.0-linux-x64.deb` for the target system. Portable and Linux builds use manual downloads.
 
 For future verified updates, set `IDLE_UPDATE_PUBKEY` to the contents of the Tauri public key before building the trusted client. An installed client must already have this public key to offer an integrated update. Windows checks the per-user MSI location. macOS checks `/Applications/Idle Master.app`. A notarized build with the public key configured also produces a single-bundle `.app.tar.gz` for the updater.
