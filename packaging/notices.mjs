@@ -39,11 +39,12 @@ export function notices(root, destination) {
     records.set(id, declaration || 'See package license')
   }
   for (const manifest of ['Cargo.toml', 'desktop/src-tauri/Cargo.toml']) {
+    // On Linux the verifier is a dev dependency and a normal build never
+    // downloads it. Resolve the locked graph using Cargo's own offline policy.
     const graph = JSON.parse(
       metadata(root, 'cargo', [
         'metadata',
         '--locked',
-        '--offline',
         '--format-version',
         '1',
         '--filter-platform',
@@ -72,6 +73,7 @@ export function notices(root, destination) {
   const sections = [...texts].map(([body, names]) => names.sort().join(', ') + '\n\n' + body)
   if (
     !index.some((row) => row.startsWith('Rust steamworks-sys ')) ||
+    !index.some((row) => row.startsWith('Rust minisign-verify ')) ||
     !index.some((row) => row.startsWith('npm svelte '))
   )
     throw new Error('Missing dependency graph')
