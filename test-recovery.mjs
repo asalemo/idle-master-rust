@@ -51,7 +51,8 @@ try{
   assert.deepEqual(await session('preview'),[101,102])
   await session('discard')
   assert.equal(await session('preview'),undefined)
-  await session('run',[102],'stop')
+  // The UI can withhold a deferred entry while resuming the rest in order.
+  await session('run',[101,102],'stop')
   await session('run',[102],'resume')
   assert.equal(await session('preview'),undefined)
   assert.deepEqual(readdirSync(home),[])

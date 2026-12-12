@@ -58,7 +58,7 @@ fn now() -> Result<u64> {
         .as_secs())
 }
 
-fn eligible(data: &str, account: u64, clock: u64, games: &[(u32, u32)]) -> Result<Vec<u32>> {
+fn saved_order(data: &str, account: u64, clock: u64) -> Result<Vec<u32>> {
     if data.len() > 500_000 {
         return Err(ERROR);
     }
@@ -70,12 +70,20 @@ fn eligible(data: &str, account: u64, clock: u64, games: &[(u32, u32)]) -> Resul
     if account != owner || clock.checked_sub(saved).is_none_or(|age| age >= TTL) {
         return Ok(vec![]);
     }
+    Ok(ids)
+}
+
+// A snapshot can prioritize badge checks. Only the current plan authorizes a game.
+pub fn eligible(ids: &[u32], games: &[(u32, u32)]) -> Vec<u32> {
     let mut available: HashSet<_> = games
         .iter()
         .filter(|(_, count)| *count > 0)
         .map(|p| p.0)
         .collect();
-    Ok(ids.into_iter().filter(|id| available.remove(id)).collect())
+    ids.iter()
+        .copied()
+        .filter(|id| available.remove(id))
+        .collect()
 }
 
 impl Store {
@@ -123,7 +131,7 @@ impl Store {
         let data = serde_json::to_string(&(self.account(), now()?, ids)).map_err(|_| ERROR)?;
         self.write(Some(&data))
     }
-    pub fn offer(self, games: &[(u32, u32)]) -> Result<Vec<u32>> {
+    pub fn pending(self) -> Result<Vec<u32>> {
         let data = match self {
             Self::Saved(_) => auth::read_queue().map_err(|_| ERROR)?,
             Self::Demo => {
@@ -142,7 +150,7 @@ impl Store {
             }
         };
         match data {
-            Some(s) => eligible(&s, self.account(), now()?, games),
+            Some(s) => saved_order(&s, self.account(), now()?),
             None => Ok(Vec::new()),
         }
     }
@@ -154,12 +162,15 @@ mod tests {
     fn only_same_account_and_current_eligible_games() {
         let data = "[42,100,[5,7,9,7,4,8]]";
         let current = [(4, 3), (7, 1), (8, 0), (11, 4)];
-        assert_eq!(eligible(data, 42, 110, &current).unwrap(), [7, 4]);
+        assert_eq!(
+            eligible(&saved_order(data, 42, 110).unwrap(), &current),
+            [7, 4]
+        );
         for (account, time) in [(43, 110), (42, 99), (42, 100 + TTL)] {
-            assert!(eligible(data, account, time, &current).unwrap().is_empty())
+            assert!(saved_order(data, account, time).unwrap().is_empty())
         }
         for bad in ["{}", "[42,100,[0]]", "[42,100,[1", "[]"] {
-            assert!(eligible(bad, 42, 110, &current).is_err())
+            assert!(saved_order(bad, 42, 110).is_err())
         }
     }
     #[test]
