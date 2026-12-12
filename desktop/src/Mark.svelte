@@ -1,21 +1,12 @@
 <span class="mark">
   <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-    <g transform="rotate(-16 14 19)"
-      ><rect x="4" y="6" width="18" height="25" rx="4" fill="#8061eb" /></g
-    >
-    <g transform="rotate(10 22 17)"
-      ><rect
-        x="11"
-        y="3"
-        width="20"
-        height="27"
-        rx="4"
-        fill="#c6b7ff"
-        stroke="#181925"
-        stroke-width="1.7"
-      />
-      <path d="M21 8c1 5 2 7 7 8-5 1-6 3-7 8-1-5-2-7-7-8 5-1 6-3 7-8" fill="#463778" /></g
-    >
+    <rect x="3" y="6" width="21" height="27" rx="4" transform="rotate(-16 13 19)" fill="#896aff"/>
+    <g transform="rotate(8 22 17)">
+      <rect x="10" y="2" width="23" height="30" rx="4.5" fill="#d2c7ff" stroke="#181925" stroke-width="1.7"/>
+      <path d="M17 13c-2.6-2.9 1.8-3.1.1-5.3M21.5 11c-2.6-2.9 2-3.1.2-5.4M26 13c-2.6-2.9 1.8-3.1.1-5.3"
+        fill="none" stroke="#432f83" stroke-width="1.85" stroke-linecap="round"/>
+      <path fill="#342467" d="M17 26a4 4 0 0 1-.2-8 5 5 0 0 1 9.7.7A3.7 3.7 0 0 1 26 26Z"/>
+    </g>
   </svg>
   Idle Master
 </span>

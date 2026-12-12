@@ -121,6 +121,10 @@ pub fn enable_inventory() {
 }
 static SKIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static ORDER: std::sync::OnceLock<(Vec<u32>, bool)> = std::sync::OnceLock::new();
+static CONTINUE: AtomicBool = AtomicBool::new(false);
+fn pause_enabled() -> bool {
+    ORDER.get().is_some_and(|(_, pause)| *pause) && !CONTINUE.load(Ordering::Relaxed)
+}
 pub fn configure() -> Result<()> {
     use std::io::BufRead;
     let mut line = String::new();
@@ -167,7 +171,9 @@ pub fn connect() {
     UI.store(true, Ordering::Relaxed);
     std::thread::spawn(|| {
         for line in std::io::stdin().lines().map_while(|r| r.ok()) {
-            if let Some(id) = line.strip_prefix("skip ").and_then(|v| v.parse().ok()) {
+            if line == "continue" {
+                CONTINUE.store(true, Ordering::Relaxed);
+            } else if let Some(id) = line.strip_prefix("skip ").and_then(|v| v.parse().ok()) {
                 SKIP.store(id, Ordering::Relaxed)
             } else {
                 break;
@@ -308,7 +314,11 @@ pub fn retrying(seconds: u64) {
     event(json!({"type":"retry","seconds":seconds}));
 }
 fn error_code(error: &str) -> &'static str {
-    if error == "Saved Rust session unavailable."
+    if error == "Steam sessionid is not a sign-in" {
+        "sessionIdOnly"
+    } else if error == "Invalid Steam Community session format" {
+        "badManual"
+    } else if error == "Saved Rust session unavailable."
         || error.starts_with("Idle Master desktop session unavailable")
     {
         "noSession"
@@ -337,6 +347,14 @@ fn error_code(error: &str) -> &'static str {
 
 #[test]
 fn session_error_does_not_hide_the_cause() {
+    assert_eq!(
+        error_code("Steam sessionid is not a sign-in"),
+        "sessionIdOnly"
+    );
+    assert_eq!(
+        error_code("Invalid Steam Community session format"),
+        "badManual"
+    );
     assert_eq!(
         error_code("Idle Master desktop session unavailable. Use --prompt."),
         "noSession"
@@ -558,7 +576,47 @@ trait Engine {
     }
 }
 
-struct Steam<'a>(&'a Web, Instant, crate::activity::Monitor);
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Activity {
+    id: u32,
+    tracked: Option<bool>,
+    others: Option<usize>,
+}
+
+impl Activity {
+    fn new(id: u32, mut apps: Option<std::collections::BTreeSet<u32>>) -> Self {
+        let tracked = apps.as_mut().map(|ids| ids.remove(&id));
+        Self {
+            id,
+            tracked,
+            others: apps.map(|ids| ids.len()),
+        }
+    }
+
+    fn blocks(self, pause: bool) -> bool {
+        pause && self.others.is_some_and(|n| n > 0)
+    }
+}
+
+#[test]
+fn background_activity_does_not_count_our_game_or_invent_a_confirmation() {
+    let active = Activity::new(1, Some([1, 2].into()));
+    assert_eq!(active.tracked, Some(true));
+    assert_eq!(active.others, Some(1));
+    assert!(!active.blocks(false));
+    assert!(active.blocks(true));
+    assert!(!Activity::new(1, Some([1].into())).blocks(true));
+    assert_eq!(Activity::new(1, Some([2].into())).tracked, Some(false));
+    assert_eq!(Activity::new(1, None).tracked, None);
+    assert_eq!(Activity::new(1, None).others, None);
+}
+
+struct Steam<'a>(
+    &'a Web,
+    Instant,
+    crate::activity::Monitor,
+    std::cell::Cell<Option<Activity>>,
+);
 impl Engine for Steam<'_> {
     type Handle = Worker;
     fn check_inventory(&self) -> bool {
@@ -571,15 +629,28 @@ impl Engine for Steam<'_> {
         true
     }
     fn conflict(&self, id: u32) -> bool {
-        ORDER.get().is_some_and(|(_, pause)| *pause)
-            && crate::activity::active(&self.2)
-                .is_some_and(|ids| ids.into_iter().any(|other| other != id))
+        let active = Activity::new(id, crate::activity::active(&self.2));
+        if self.3.replace(Some(active)) != Some(active) {
+            event(
+                json!({"type":"activity","id":id,"tracked":active.tracked,"running":active.others}),
+            );
+            if !UI.load(Ordering::Relaxed) {
+                println!(
+                    "Local Steam tracking: {:?}. Other games: {:?}",
+                    active.tracked, active.others
+                );
+            }
+        }
+        active.blocks(pause_enabled())
     }
     fn resume(&self) -> Result<bool> {
         if self.conflict(0) {
             event(json!({"type":"paused"}));
             while self.conflict(0) {
                 for _ in 0..20 {
+                    if !pause_enabled() {
+                        break;
+                    }
                     if self.cancelled() {
                         return Ok(false);
                     }
@@ -638,7 +709,12 @@ fn run(web: &Web, queue: Plan, timeout: Duration, checkpoint: Option<Store>) -> 
             .map_err(|_| "Cannot install interrupt handler")?;
     }
     drive_with(
-        &Steam(web, Instant::now(), crate::activity::Monitor::default()),
+        &Steam(
+            web,
+            Instant::now(),
+            crate::activity::Monitor::default(),
+            Default::default(),
+        ),
         queue,
         timeout,
         checkpoint,
@@ -716,7 +792,7 @@ fn drive_with(
             if engine.cancelled() {
                 return Ok(());
             }
-            if engine.conflict(app) || engine.occupied(app) {
+            if engine.occupied(app) || engine.conflict(0) {
                 pending.push_front((app, expected));
                 continue;
             }
@@ -741,6 +817,16 @@ fn drive_with(
         if engine.cancelled() {
             return Ok(());
         }
+        // The user may have started a game during the network checks.
+        if engine.occupied(app) {
+            event(json!({"type":"skip","id":app,"reason":"active"}));
+            continue;
+        }
+        if engine.watch_activity() && engine.conflict(0) {
+            pending.push_front((app, expected));
+            paused_stats = resume_stats;
+            continue;
+        }
         let Some(mut handle) = engine.launch(app)? else {
             event(json!({"type":"skip","id":app,"reason":"license"}));
             println!("AppID {app}: license unavailable, skipped");
@@ -764,12 +850,11 @@ fn drive_with(
             let elapsed = engine.now().saturating_sub(changed);
             let mut remaining = interval.min(timeout.saturating_sub(elapsed));
             loop {
-                let slice =
-                    if ORDER.get().is_some_and(|(_, pause)| *pause) && engine.watch_activity() {
-                        remaining.min(Duration::from_secs(15))
-                    } else {
-                        remaining
-                    };
+                let slice = if engine.watch_activity() {
+                    remaining.min(Duration::from_secs(15))
+                } else {
+                    remaining
+                };
                 if !engine.wait(&mut handle, slice)? {
                     return Ok(());
                 }

@@ -1,25 +1,11 @@
 <script>
-  import covers from './art/covers.webp'
-  import more from './art/more.webp'
-  import sky from './art/sky.webp'
   export let game
-  export let demo
   export let enabled
   export let wide = false
   export let small = false
   let failed = false
   $: id = game.id
-  $: group = id >= 107 && id <= 110
-  $: single = id === 111
-  $: col = group ? (id - 107) % 2 : id - 101
-  $: row = group && id >= 109 ? 1 : 0
-  $: src = demo
-    ? single
-      ? sky
-      : group
-        ? more
-        : covers
-    : enabled && Number.isInteger(id) && id > 0
+  $: src = enabled && Number.isInteger(id) && id > 0
       ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' +
         id +
         '/' +
@@ -30,11 +16,7 @@
 </script>
 
 <span class="art" class:wide class:small aria-hidden="true" style:--tone={(id * 47) % 360}>
-  {#if demo && !single}
-    <span class="sheet" style:--col={col} style:--row={row}>
-      <img alt="" {src} style:width={group ? '200%' : '300%'} />
-    </span>
-  {:else if src && !failed}
+  {#if src && !failed}
     {#key src}<img
         alt=""
         {src}
@@ -64,25 +46,6 @@
     height: 100%;
     display: block;
     object-fit: cover;
-  }
-  .sheet {
-    display: block;
-    position: absolute;
-    left: -0.5%;
-    width: 101%;
-    top: 50%;
-    aspect-ratio: 2/3;
-    transform: translateY(-50%);
-  }
-  .sheet img {
-    height: auto;
-    max-width: none;
-    position: absolute;
-    left: calc(-100% * var(--col));
-    top: calc(-100% * var(--row));
-  }
-  .wide .sheet {
-    top: 48%;
   }
   .fallback {
     position: absolute;

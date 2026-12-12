@@ -124,10 +124,48 @@ fn parse(html: &str) -> Result<Page> {
     Ok(page)
 }
 
+#[test]
+fn distinguishes_session_id_and_validates_one_manual_value() {
+    for value in [
+        "0123456789abcdef12345678",
+        "sessionid=0123456789abcdef12345678",
+    ] {
+        assert_eq!(
+            session(value).unwrap_err(),
+            "Steam sessionid is not a sign-in"
+        );
+    }
+    for value in [
+        "steamLoginSecure=76561198000000000%7c%7Cexample",
+        " 76561198000000000||example ",
+    ] {
+        let (id, header) = session(value).unwrap();
+        assert_eq!(id, 76561198000000000);
+        assert!(header.is_sensitive());
+    }
+    for value in [
+        "76561198000000000",
+        "Cookie: steamLoginSecure=x",
+        "76561198000000000||x; sessionid=y",
+        "76561198000000000||x\nother",
+    ] {
+        assert!(session(value).is_err());
+    }
+}
+
 fn session(value: &str) -> Result<(u64, HeaderValue)> {
     let error = "Invalid Steam Community session format";
+    let value = value.trim();
+    if value.starts_with("sessionid=")
+        || (value.len() == 24 && value.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("Steam sessionid is not a sign-in");
+    }
+    let value = value.strip_prefix("steamLoginSecure=").unwrap_or(value);
     let (id, token) = value
-        .split_once("%7C%7C")
+        .get(17..23)
+        .filter(|s| s.eq_ignore_ascii_case("%7C%7C"))
+        .map(|_| (&value[..17], &value[23..]))
         .or_else(|| value.split_once("||"))
         .ok_or(error)?;
     if id.len() != 17

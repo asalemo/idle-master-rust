@@ -51,6 +51,13 @@ fn clear_memory(window: WebviewWindow, state: State<'_, Control>) {
 }
 
 #[tauri::command]
+fn continue_queue(window: WebviewWindow, state: State<'_, Control>) -> Result<(), ()> {
+    qr::main_only(&window).map_err(|_| ())?;
+    let mut session = state.lock().map_err(|_| ())?;
+    writeln!(session.pipe.as_mut().ok_or(())?, "continue").map_err(|_| ())
+}
+
+#[tauri::command]
 fn skip(window: WebviewWindow, state: State<'_, Control>, id: u32) -> Result<(), String> {
     qr::main_only(&window)?;
     let mut session = state.lock().map_err(|_| "Session indisponible")?;
@@ -73,7 +80,6 @@ fn validate(
     }
     if token.is_empty() && !remember {
         match session {
-            "demo" => return Ok("demo"),
             "memory" => return Ok("manual"),
             "rust" => return Ok("rust"),
             "desktop" if cfg!(windows) => return Ok("desktop"),
@@ -89,8 +95,8 @@ fn recovery_flag(
     choice: Option<&str>,
 ) -> Result<Option<&'static str>, &'static str> {
     match (source, action, choice) {
-        ("rust" | "demo", "preview" | "run" | "discard", Some("save")) => Ok(Some("--recovery")),
-        ("rust" | "demo", "run", Some("resume")) => Ok(Some("--resume")),
+        ("rust", "preview" | "run" | "discard", Some("save")) => Ok(Some("--recovery")),
+        ("rust", "run", Some("resume")) => Ok(Some("--resume")),
         ("rust", "forget", None) | (_, "preview" | "run" | "diagnose", None) => Ok(None),
         _ => Err("Paramètres de reprise invalides."),
     }
@@ -132,7 +138,7 @@ async fn execute(
     let flag = recovery_flag(source, &action, recovery.as_deref())?;
     let fresh = session == "new";
     let memory = session == "memory";
-    let inventory = inventory == Some(true) && action == "run" && source != "demo";
+    let inventory = inventory == Some(true) && action == "run";
     let notification = notification.filter(|_| inventory);
     let app = window.app_handle().clone();
     if !(1..=1440).contains(&minutes) {
@@ -269,6 +275,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             execute,
             preflight::check_files,
+            preflight::local_check,
+            continue_queue,
             system::background,
             system::launch_at_login,
             session_sources,
@@ -286,6 +294,7 @@ fn main() {
 
 #[test]
 fn explicit_session_sources() {
+    assert!(validate("demo", "preview", false, "").is_err());
     assert_eq!(
         validate("new", "preview", true, "synthetic"),
         Ok("remember")
@@ -301,8 +310,9 @@ fn explicit_session_sources() {
     assert_eq!(validate("memory", "run", false, ""), Ok("manual"));
 }
 #[test]
-fn recovery_requires_explicit_saved_or_demo_scope() {
-    for src in ["rust", "demo"] {
+fn recovery_requires_explicit_saved_scope() {
+    {
+        let src = "rust";
         assert_eq!(recovery_flag(src, "preview", None), Ok(None));
         assert_eq!(
             recovery_flag(src, "run", Some("resume")),
@@ -315,7 +325,7 @@ fn recovery_requires_explicit_saved_or_demo_scope() {
     for src in ["remember", "desktop", "manual", "demo"] {
         assert!(recovery_flag(src, "forget", None).is_err());
     }
-    for src in ["remember", "desktop", "manual"] {
+    for src in ["remember", "desktop", "manual", "demo"] {
         assert!(recovery_flag(src, "run", Some("save")).is_err());
         assert!(recovery_flag(src, "discard", Some("save")).is_err());
     }

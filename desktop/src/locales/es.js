@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "El sessionid por sí solo no permite iniciar sesión. Usa el código QR de Steam o el valor de steamLoginSecure.",
+  badManual: "Formato incorrecto. Introduce solo steamLoginSecure o usa el código QR de Steam.",
+  secret: "Este valor da acceso a tu cuenta. Mantenlo en secreto. El sessionid por sí solo no basta.",
+  localHelp: "Comprobación local sin iniciar sesión, abrir el almacén de claves ni ejecutar juegos.",
+  readable: "Legible",
+  unchecked: "Sin verificar",
+  parallel: "Hay otros juegos activos. La cola continúa, pero las cartas pueden tardar más.",
+  continueAnyway: "Continuar igualmente",
+  tracked: "Steam lo detecta",
+  notTracked: "No detectado",
+  trackingUnknown: "Estado desconocido",
+  otherGames: "Otros juegos activos",
   toTray: 'Minimizar a la bandeja',
   restoreApp: 'Mostrar Idle Master',
   quit: 'Salir',
@@ -25,7 +37,7 @@ export default {
   deferred: 'Comprobaciones pendientes',
   previousPage: 'Página anterior',
   nextPage: 'Página siguiente',
-  otherGames: 'Otros juegos activos durante el análisis',
+
   pausedReason: 'En pausa mientras otro juego esté activo. La cola se reanudará automáticamente.',
   onDisk: 'Instalado',
   offDisk: 'No instalado',
@@ -33,7 +45,7 @@ export default {
   welcome: 'Tus cartas de Steam',
   intro: 'Descubre qué juegos aún tienen cartas pendientes y decide cuáles iniciar.',
   how: 'Método de acceso',
-  tryDemo: 'Probar sin cuenta',
+
   connect: 'Iniciar sesión en Steam',
   noSession: 'No hay ninguna sesión guardada. Usa el código QR de Steam.',
   forget: 'Olvidar sesión',
@@ -62,7 +74,7 @@ export default {
   waiting: 'Esperando la primera revisión',
   stopping: 'Deteniendo…',
   stale: 'Tiempo agotado, pasando al siguiente',
-  demoLabel: 'Simulación',
+
   install: 'Instalación',
   continue: 'Continuar',
   back: 'Volver',
@@ -77,8 +89,7 @@ export default {
   checkpoint: 'Guardar la cola si se interrumpe',
   checkpointInfo:
     'Solo sesión guardada. La bóveda conserva cuenta, AppID pendientes y fecha. Reanuda en 24 h. Desactivar borra la copia.',
-  checkpointDemo:
-    'Solo simulación. Los ID ficticios se guardan por separado. Desactivar borra la copia.',
+
   offer: 'Restaurar cola',
   resume: 'Reanudar',
   review: 'Cola restaurada. Revisa antes de reanudar.',
@@ -91,7 +102,7 @@ export default {
   qr: 'Código QR de Steam',
   manual: 'Entrada manual',
   temp: 'Sesión temporal',
-  demo: 'Simulación sin conexión',
+
   settings: 'Ajustes',
   language: 'Idioma',
   rotation: 'Intervalo de rotación',
@@ -102,7 +113,7 @@ export default {
   stop: 'Detener',
   start: 'Iniciar',
   remember: 'Recordar en este dispositivo',
-  secret: 'Nunca compartas este valor. No se requiere contraseña.',
+
   cards: 'Cartas restantes',
   games: 'Juegos seleccionados',
   drops: 'Descensos observados',
@@ -125,7 +136,7 @@ export default {
   diag: 'Diagnóstico',
   check: 'Verificar contadores',
   prepare: 'Prepara la cola',
-  hint: 'Elige una sesión o la simulación. La lectura no inicia juegos.',
+
   scan: 'Confirma en el móvil',
   qrHint: 'Escanea con Steam Guard. Deja Steam abierto y confirma aquí en 3 minutos.',
   empty: 'Sin resultados',
@@ -152,8 +163,7 @@ export default {
   clear: 'Borrar diagnóstico',
   license: 'Licencia sin confirmar',
   more: 'Mostrar más',
-  runDemo: 'Simular',
-  demoHint: 'Datos simulados · Tiempo acelerado · Sin acceso a Steam',
+
   select: 'Seleccionar resultados',
   reset: 'Incluir todos',
   wait: 'Cambio de juego',
@@ -177,7 +187,7 @@ export default {
   installConfirm: '¿Descargar e instalar esta actualización firmada? La aplicación podría cerrarse.',
   installing: 'Verificando la firma e instalando…',
   installedUpdate: 'Actualización instalada. Reinicia la aplicación.',
-  updateOffline: 'Sal de la simulación para buscar actualizaciones.',
+
   hour: 'h',
   minute: 'min',
   second: 's',

@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "sessionid만으로는 로그인할 수 없습니다. Steam QR 코드 또는 steamLoginSecure 값을 사용하세요.",
+  badManual: "형식이 올바르지 않습니다. steamLoginSecure 값만 입력하거나 Steam QR 코드를 사용하세요.",
+  secret: "이 값으로 계정에 접근할 수 있으니 공유하지 마세요. sessionid만으로는 로그인할 수 없습니다.",
+  localHelp: "계정 로그인, 보관함 접근, 게임 실행 없이 로컬에서 확인합니다.",
+  readable: "읽기 가능",
+  unchecked: "미확인",
+  parallel: "다른 게임이 실행 중입니다. 대기열은 계속되지만 카드 획득이 느려질 수 있습니다.",
+  continueAnyway: "계속 진행",
+  tracked: "Steam 감지됨",
+  notTracked: "감지되지 않음",
+  trackingUnknown: "감지 상태 불명",
+  otherGames: "실행 중인 다른 게임",
   toTray: '트레이로 최소화',
   restoreApp: 'Idle Master 표시',
   quit: '종료',
@@ -25,7 +37,7 @@ export default {
   deferred: '보류된 확인',
   previousPage: '이전 페이지',
   nextPage: '다음 페이지',
-  otherGames: '조회 시 실행 중이던 다른 게임',
+
   pausedReason: '다른 게임이 실행 중이어서 일시 정지했습니다. 종료되면 대기열이 자동으로 재개됩니다.',
   onDisk: '설치됨',
   offDisk: '설치 안 됨',
@@ -33,7 +45,7 @@ export default {
   welcome: '내 Steam 카드',
   intro: '아직 받을 카드가 남은 게임을 확인하고 실행할 게임을 선택하세요.',
   how: '로그인 방법',
-  tryDemo: '계정 없이 체험',
+
   connect: 'Steam 로그인',
   noSession: '저장된 세션이 없습니다. Steam QR 코드를 선택해 로그인하세요.',
   forget: '세션 삭제',
@@ -63,7 +75,7 @@ export default {
   waiting: '첫 확인 대기 중',
   stopping: '중지 중…',
   stale: '시간이 지나 다음 게임으로 넘어갑니다',
-  demoLabel: '시뮬레이션',
+
   install: '설치 상태',
   continue: '계속',
   back: '뒤로',
@@ -78,7 +90,7 @@ export default {
   checkpoint: '중단 시 대기열 저장',
   checkpointInfo:
     '저장된 세션에만 적용됩니다. 시스템 보관소에 계정 번호, 남은 AppID와 시간을 저장합니다. 24시간 이내에 재개할 수 있으며, 끄면 기록이 삭제됩니다.',
-  checkpointDemo: '시뮬레이션용 가상 ID만 별도로 저장합니다. 끄면 기록이 삭제됩니다.',
+
   offer: '대기열 복원',
   resume: '재개',
   review: '대기열을 복원했습니다. 선택한 게임을 확인한 후 재개하세요.',
@@ -91,7 +103,7 @@ export default {
   qr: 'Steam QR 코드',
   manual: '직접 입력',
   temp: '임시 세션',
-  demo: '오프라인 시뮬레이션',
+
   settings: '설정',
   language: '언어',
   rotation: '전환 대기 시간',
@@ -102,7 +114,7 @@ export default {
   stop: '중지',
   start: '시작',
   remember: '이 기기에 저장',
-  secret: '이 값은 공유하지 마세요. 비밀번호는 필요하지 않습니다.',
+
   cards: '남은 카드',
   games: '선택한 게임',
   drops: '확인한 감소량',
@@ -125,7 +137,7 @@ export default {
   diag: '진단',
   check: '카드 수 확인',
   prepare: '대기열 준비',
-  hint: '세션이나 시뮬레이션을 선택하세요. 배지를 읽어도 게임은 실행되지 않습니다.',
+
   scan: '휴대폰에서 승인하세요',
   qrHint:
     'Steam Guard에서 코드를 스캔하세요. Steam 창을 열어 둔 채로 여기로 돌아와 3분 안에 확인하세요.',
@@ -153,8 +165,7 @@ export default {
   clear: '진단 기록 지우기',
   license: '라이선스 미확인',
   more: '더 보기',
-  runDemo: '시뮬레이션 시작',
-  demoHint: '가상 데이터 · 시간 가속 · Steam 연결 없음',
+
   select: '검색 결과 선택',
   reset: '모두 포함',
   wait: '게임 전환 중',
@@ -179,7 +190,7 @@ export default {
   installConfirm: '서명된 업데이트를 다운로드하고 설치할까요? 앱이 닫힐 수 있습니다.',
   installing: '서명 확인 및 설치 중…',
   installedUpdate: '업데이트가 설치되었습니다. 앱을 다시 시작하세요.',
-  updateOffline: '업데이트를 확인하려면 시뮬레이션을 종료하세요.',
+
   hour: '시간',
   minute: '분',
   second: '초',

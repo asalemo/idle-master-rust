@@ -1,5 +1,5 @@
 <script>
-  import { onMount, tick } from 'svelte'
+  import { onMount, onDestroy, tick } from 'svelte'
   import { Channel, invoke } from '@tauri-apps/api/core'
   import {
     Play,
@@ -25,13 +25,12 @@
     ChevronRight,
     QrCode,
     Clock3,
+    MonitorCheck,
     Gamepad2,
-    ArrowRight,
     ChevronLeft,
   } from '@lucide/svelte'
   import Art from './Art.svelte'
   import Mark from './Mark.svelte'
-  import sky from './art/sky.webp'
   import { languages, texts } from './i18n.js'
   import { daySeries, recordSample, etaSeconds } from './progress.js'
   let autoStart = null,
@@ -109,8 +108,7 @@
     storeDays()
   })
   $: unavailable = checking || missing.length > 0
-  let saveDemo = false,
-    saveSteam = false,
+  let saveSteam = false,
     offer = [],
     restored = false
   let artwork = true
@@ -121,7 +119,7 @@
     updateStatus = '',
     confirmInstall = false
   async function checkUpdates() {
-    if (session === 'demo' || updateChecking || job === 'install') return
+    if (updateChecking || job === 'install') return
     updateChecking = true
     confirmInstall = false
     release = null
@@ -136,7 +134,6 @@
     }
   }
   async function openReleases() {
-    if (session === 'demo') return
     try {
       await invoke('open_releases')
     } catch {
@@ -144,7 +141,7 @@
     }
   }
   async function installUpdate() {
-    if (job || session === 'demo' || !confirmInstall || !release?.installable) return
+    if (job || !confirmInstall || !release?.installable) return
     confirmInstall = false
     job = 'install'
     updateStatus = 'installing'
@@ -159,14 +156,13 @@
     }
   }
   let language = 'fr',
-    minutes = 120,
-    pause = true,
+    minutes = 60,
+    pause = false,
     sort = 'few'
   try {
     const saved = JSON.parse(localStorage.getItem('preferences') || '{}')
     artwork = saved.artwork !== false
     autoUpdates = saved.autoUpdates === true
-    saveDemo = saved.saveDemo === true
     saveSteam = saved.saveSteam === true
     preferSaved = saved.preferSaved === true
     inventoryCheck = saved.inventoryCheck !== false
@@ -187,7 +183,7 @@
     try {
       localStorage.setItem(
         'preferences',
-        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork,
+        JSON.stringify({ language, minutes, pause, sort, saveSteam, artwork,
           autoUpdates, preferSaved, inventoryCheck, notify, keepDays }),
       )
     } catch {}
@@ -211,6 +207,20 @@
     idle = 0,
     paused = false,
     skipping = false
+  // Interpolate the display only. The engine owns badge readings and rotation.
+  let progressTimer, displayIdle = 0, sampledAt = 0
+  function syncTimer(id, seconds, base, running) {
+    clearInterval(progressTimer)
+    displayIdle = seconds
+    if (!id || !running) return
+    progressTimer = setInterval(() => {
+      displayIdle = Math.min(minutes * 60, seconds + Math.floor((performance.now() - base) / 1000))
+      if (displayIdle >= minutes * 60) clearInterval(progressTimer)
+    }, 1000)
+  }
+  $: syncTimer(active, idle, sampledAt, !paused && !stopping && !skipping)
+  onDestroy(() => clearInterval(progressTimer))
+
   let drops = 0,
     rate = null,
     results = {},
@@ -302,10 +312,42 @@
   $: issue = fault || (paused ? t.pausedReason : lastIssue)
   $: busy = job === 'run'
   $: current = games.find((g) => g.id === active)
-  $: demo = session === 'demo'
+  let local = null, inspecting = false, tracking
+  $: entryError = session !== 'new' || !token.trim() ? ''
+    : /^(?:sessionid=|[0-9a-f]{24}$)/i.test(token.trim()) ? t.sessionIdOnly
+    : /^(?:steamLoginSecure=)?[0-9]{17}(?:%7[Cc]%7[Cc]|\|\|)[a-zA-Z0-9_.%~-]+$/.test(token.trim()) ? '' : t.badManual
+  $: concurrent = !!plan?.running && !paused && !finished
+  $: trackingLabel = tracking === true ? t.tracked : tracking === false ? t.notTracked : t.trackingUnknown
+
+  async function diagnoseLocal() {
+    if (inspecting || job) return
+    token = ''
+    fault = ''
+    inspecting = true
+    view = 'local'
+    local = null
+    try {
+      await checkFiles()
+      if (!missing.length) local = await invoke('local_check')
+    } catch {
+      local = null
+    } finally {
+      inspecting = false
+    }
+  }
+
+  async function keepGoing() {
+    if (!paused || stopping) return
+    try {
+      await invoke('continue_queue')
+      pause = false
+    } catch {
+      log(t.failed, true)
+    }
+  }
   $: scanTitle = scan?.type === 'verifying' ? t.verifying : t.loading
-  $: canRecover = demo || session === 'rust'
-  $: enabled = demo ? saveDemo : session === 'rust' && saveSteam
+  $: canRecover = session === 'rust'
+  $: enabled = canRecover && saveSteam
   function browse(name) {
     if (job === 'install') return
     confirmInstall = false
@@ -413,10 +455,7 @@
         selection: [[], pause],
         recovery: 'save',
       })
-      if (disable) {
-        if (demo) saveDemo = false
-        else saveSteam = false
-      }
+      if (disable) saveSteam = false
       offer = []
       restored = false
       log(t.cleared)
@@ -430,8 +469,7 @@
     if (enabled) {
       e.currentTarget.checked = true
       void discard(true)
-    } else if (demo) saveDemo = true
-    else saveSteam = true
+    } else saveSteam = true
   }
   function log(message, warn = false) {
     if (view === 'settings' && !['run', 'preview', 'diagnose'].includes(job)) notice = message
@@ -543,6 +581,7 @@
       if (e.deferred) log(t.deferred + ' · ' + e.deferred, true)
       if (e.unknown) log(t.unknown + ' · ' + e.unknown, true)
       if (e.running == null) log(t.active + ' · ?', true)
+      if (e.running > 0) log(t.active + ' · ' + e.running + ' · ' + (pause ? t.pause : t.parallel), true)
     }
     if (e.type === 'error') {
       errorCode = e.code
@@ -550,6 +589,18 @@
       log(fault, true)
     }
     if (e.type === 'retry') log(t.retry + ' · ' + e.seconds + ' ' + t.second, true)
+    if (e.type === 'activity') {
+      if (!plan || job !== 'run' || (e.id && e.id !== active)) return
+      const changed = e.running !== plan.running
+      plan = { ...plan, running: e.running }
+      if (changed) log(t.active + ' · ' + (e.running ?? '—'), e.running > 0)
+      if (e.id && e.tracked !== tracking) {
+        tracking = e.tracked
+        log((tracking === true ? t.tracked : tracking === false ? t.notTracked : t.trackingUnknown)
+          + ' · ' + (games.find((g) => g.id === e.id)?.name || e.id), tracking !== true)
+      }
+      return
+    }
     if (e.type === 'paused') {
       paused = true
       log(t.pausedReason, true)
@@ -569,7 +620,7 @@
       return
     }
     if (e.type === 'inventory') {
-      if (demo || job !== 'run' || !inventoryCheck) return
+      if (job !== 'run' || !inventoryCheck) return
       stockAvailable = e.available
       if (!stockAvailable) log(t.inventoryUnavailable, true)
       if (e.available && e.confirmed > receipts && e.confirmed <= drops && e.added === e.confirmed - receipts) {
@@ -598,6 +649,8 @@
         )
       }
       active = e.id
+      tracking = undefined
+      sampledAt = performance.now()
       idle = e.idle ?? 0
       lastCheck = ''
       game.status = 'playing'
@@ -611,6 +664,8 @@
         minute: '2-digit',
         second: '2-digit',
       })
+      // Consecutive drops can both report zero seconds. Re-anchor on each reading.
+      sampledAt = performance.now()
       idle = e.idle
       samples = recordSample(samples, e)
       drops = e.drops
@@ -651,7 +706,7 @@
     games = [...games]
   }
   async function run(action) {
-    if (job || unavailable) return
+    if (job || unavailable || (session === 'new' && (entryError || !token.trim()))) return
     sourceChosen = true
     const selection = [selected.map((g) => g.id), pause]
     const recovery =
@@ -683,18 +738,18 @@
       rate = null
       results = {}
     }
-    log(demo ? t.demoHint : t.loading)
+    log(t.loading)
     const events = new Channel()
     events.onmessage = update
     try {
       const pending = invoke('execute', {
         action,
-        inventory: action === 'run' && !demo && inventoryCheck,
-        notification: action === 'run' && !demo && inventoryCheck && notify ? t.inventoryCount : null,
+        inventory: action === 'run' && inventoryCheck,
+        notification: action === 'run' && inventoryCheck && notify ? t.inventoryCount : null,
         minutes,
         events,
         session,
-        token,
+        token: token.trim(),
         remember,
         selection,
         recovery,
@@ -704,7 +759,6 @@
       if (
         action === 'preview' &&
         plan &&
-        session !== 'demo' &&
         autoUpdates &&
         !autoChecked &&
         !stopping &&
@@ -816,7 +870,6 @@
     <option value="new">{t.manual}</option>
     {#if session === 'memory'}<option value="memory">{t.temp}</option>{/if}
     {#if windows}<option value="desktop">C# 1.12</option>{/if}
-    <option value="demo">{t.demo}</option>
   </select>
 {/snippet}
 {#snippet rotate()}
@@ -884,7 +937,7 @@
     >
     {#if canRecover}
       <label class="setting"
-        ><span>{t.checkpoint}<small>{demo ? t.checkpointDemo : t.checkpointInfo}</small></span><input
+        ><span>{t.checkpoint}<small>{t.checkpointInfo}</small></span><input
           aria-label={t.checkpoint}
           class="switch"
           type="checkbox"
@@ -911,7 +964,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0-rc.3</span>
+      <span>Idle Master · 2.0.0-rc.4</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -923,21 +976,18 @@
       <input type="checkbox" class="switch" aria-label={t.autoUpdates} bind:checked={autoUpdates} />
     </label>
     <div class="update-actions">
-      <button disabled={demo || updateChecking || job === 'install'} on:click={checkUpdates}
+      <button disabled={updateChecking || job === 'install'} on:click={checkUpdates}
         >{t.checkUpdates}</button
       >
-      {#if !demo && (release || updateStatus === 'updateFailed')}
+      {#if release || updateStatus === 'updateFailed'}
         <button disabled={job === 'install'} on:click={openReleases}>{t.viewRelease}</button>
       {/if}
     </div>
     <div role="status" class="update-result">
-      {#if demo}{t.updateOffline}
-      {:else}
-        {#if release}<strong>{t.available} · {release.version}</strong>{/if}
-        {#if updateStatus}<p>{t[updateStatus]}</p>{/if}
-      {/if}
+      {#if release}<strong>{t.available} · {release.version}</strong>{/if}
+      {#if updateStatus}<p>{t[updateStatus]}</p>{/if}
     </div>
-    {#if !demo && release?.installable && job !== 'install'}
+    {#if release?.installable && job !== 'install'}
       {#if confirmInstall}
         <div class="update-actions">
           <span>{t.installConfirm}</span>
@@ -957,8 +1007,8 @@
 
 {#if !plan && view !== 'settings'}
   <main class="welcome">
-    <section class="poster" style:background-image={'url(' + sky + ')'}><Mark /></section>
-    <div class="entry">
+    <header>
+      <Mark />
       <div class="entryTools">
         {@render languageChoice()}<button
           class="quiet"
@@ -968,7 +1018,35 @@
           on:click={() => browse('settings')}><Settings /></button
         >
       </div>
+    </header>
+    <div class="entry">
       <div class="sign">
+        {#if view === 'local'}
+          <h1>{t.diag}</h1>
+          <p>{t.localHelp}</p>
+          <div class="readout" role="status">
+            {#if inspecting}
+              <progress aria-label={t.diag}></progress>
+            {:else}
+              {#if missing.length}
+                <p class="warning">{t.incomplete} {missing.join(', ')}</p>
+              {:else}
+                <p class="readyLine"><CircleCheck size={18}/>{t.filesOk}</p>
+              {/if}
+              <dl>
+                <div><dt>{t.library} Steam</dt><dd>{local?.library ? t.readable : t.unchecked}</dd></div>
+                <div><dt>{t.active}</dt><dd>{local?.running ?? t.unchecked}</dd></div>
+                <div><dt>{t.rotation}</dt><dd>{duration(minutes * 60, t)}</dd></div>
+              </dl>
+              {#if !local && !missing.length}<p class="warning">{t.systemUnavailable}</p>{/if}
+              {#if local?.running > 0}<p class="warning">{pause ? t.pause : t.parallel}</p>{/if}
+            {/if}
+          </div>
+          <div class="heading">
+            <button class="quiet" on:click={() => browse('library')}><ArrowLeft />{t.back}</button>
+            <button disabled={inspecting} on:click={diagnoseLocal}><RefreshCw />{t.refresh}</button>
+          </div>
+        {:else}
         {@render warning()}
         {#if job}
           <h1>{qrReady ? t.scan : scanTitle}</h1>
@@ -999,14 +1077,15 @@
                 bind:value={token}
               /></label
             >
-            <small>{t.secret}</small>
+            {#if entryError}<small class="entryError" role="alert">{entryError}</small>
+            {:else}<small>{t.secret}</small>{/if}
           {:else if session === 'qr'}
             <small>{t.qrStart}</small>
           {:else if session === 'desktop'}
             <small>{t.legacyHint}</small>
           {:else if session === 'rust'}
             <small>{t.savedHint}</small>
-          {:else}<small>{demo ? t.demoHint : t.safe}</small>{/if}
+          {:else}<small>{t.safe}</small>{/if}
           {#if ['qr', 'new'].includes(session)}
             <label class="remember"><input type="checkbox" bind:checked={remember} />{t.remember}</label
             >
@@ -1018,26 +1097,19 @@
           {:else}
             <button
               class="primary"
-              disabled={unavailable || (session === 'new' && !token)}
+              disabled={unavailable || (session === 'new' && (!token.trim() || !!entryError))}
               on:click={() => run('preview')}
             >
-              {#if session === 'qr'}<QrCode />{t.connect}{:else if demo}<Gamepad2
-                />{t.demo}{:else}<RefreshCw />{t.read}{/if}
+              {#if session === 'qr'}<QrCode />{t.connect}{:else}<RefreshCw />{t.read}{/if}
             </button>
           {/if}
-          {#if !demo}
-            <button
-              class="demoLink"
-              disabled={unavailable}
-              on:click={async () => {
-                choose('demo')
-                await tick()
-                run('preview')
-              }}>{t.tryDemo}<ArrowRight size={16} /></button
-            >
-          {:else}<button class="demoLink" on:click={() => choose('qr')}
-              >{t.connect}<ArrowRight size={16} /></button
-            >{/if}
+          <div class="loginLinks">
+            {#if session === 'new'}
+              <button class="quiet" on:click={() => choose('qr')}><QrCode />{t.qr}</button>
+            {/if}
+            <button class="quiet" disabled={inspecting} on:click={diagnoseLocal}><MonitorCheck />{t.diag}</button>
+          </div>
+        {/if}
         {/if}
       </div>
     </div>
@@ -1068,20 +1140,20 @@
           <button
             class="quiet"
             title={t.change}
-            aria-label={(demo ? t.demoLabel : 'Steam') + ' · ' + t.change}
+            aria-label={'Steam' + ' · ' + t.change}
             disabled={!!job}
             on:click={() => choose('qr')}
           >
-            {#if demo}<Gamepad2 />{t.demoLabel}{:else}<CircleCheck />Steam{/if}
+            <CircleCheck />Steam
           </button>
           <button
             class="quiet"
             class:chosen={view === 'settings'}
             disabled={job === 'install'}
-            title={!demo && release ? t.available + ' · ' + release.version : t.settings}
+            title={release ? t.available + ' · ' + release.version : t.settings}
             aria-label={t.settings}
             on:click={() => browse(view === 'settings' ? 'library' : 'settings')}
-            ><Settings />{#if !demo && release}<i class="attention"></i><span class="sr"
+            ><Settings />{#if release}<i class="attention"></i><span class="sr"
                 >{t.available} {release.version}</span
               >{/if}</button
           >
@@ -1091,7 +1163,18 @@
         >{/if}
     </header>
     {@render warning()}
-    {#if issue && view !== 'diag'}
+    {#if concurrent || paused}
+      <div class="warning concurrent" role="status">
+        <CircleAlert /><span>{paused ? t.pausedReason : t.active + ' · ' + plan.running + ' — ' + (pause ? t.pause : t.parallel)}</span>
+        {#if pause}
+          <button disabled={stopping || (!!job && !paused)} on:click={() => {
+            if (paused) keepGoing()
+            else pause = false
+          }}>{t.continueAnyway}</button>
+        {/if}
+      </div>
+    {/if}
+    {#if issue && !paused && view !== 'diag'}
       <div class="warning" role="status">
         <CircleAlert /><span>{issue}</span><button class="quiet" on:click={() => browse('diag')}
           >{t.diag}<ChevronRight /></button
@@ -1106,11 +1189,12 @@
           <div class="heading">
             <h1>{t.diag}</h1>
             <button
-              disabled={!!job || demo || unavailable || !plan.unknown}
+              disabled={!!job || unavailable || !plan.unknown}
               on:click={() => run('diagnose')}><RefreshCw />{t.check}</button
             >
           </div>
-          {#if issue}<div class="warning"><CircleAlert /><span>{issue}</span></div>{/if}
+          {#if issue && !paused}<div class="warning"><CircleAlert /><span>{issue}</span></div>{/if}
+          {#if current}<p class="trackingLine" role="status">{current.name} · {tracking === undefined ? t.wait : trackingLabel}</p>{/if}
           <dl>
             {#each [['otherGames', plan.running], ['hidden', plan.private], ['unknown', plan.unknown]] as [key, n]}<div
               >
@@ -1160,11 +1244,11 @@
             </div>
           </dl>
           <small class="note">{t.etaHint}</small>
-          {#if !demo && stockAvailable !== null}
+          {#if stockAvailable !== null}
             <p class="receipt" role="status">{t.inventoryCount} · <strong>{stockAvailable || receipts ? num(receipts, language) : '—'}</strong></p>
             {#if !stockAvailable}<p class="note">{t.inventoryUnavailable}</p>{/if}
           {/if}
-          {#if !demo && keepDays && Object.keys(days).length}
+          {#if keepDays && Object.keys(days).length}
             <details class="day-history">
               <summary>{t.localHistory}</summary>
               {#each Object.entries(days).reverse() as [day, number]}
@@ -1305,7 +1389,7 @@
                     on:click={() => (focused = g.id)}
                   >
                     <span class="cover">
-                      <Art game={g} {demo} enabled={artwork} />
+                      <Art game={g} enabled={artwork} />
                       {#if active === g.id}<span class="tag live"><i></i>{t.playing}</span>
                       {:else if excluded.has(g.id) || g.status || pin === g.id}<span class="tag"
                           >{excluded.has(g.id) ? t.skipped : g.status ? t[g.status] : t.sort}</span
@@ -1339,7 +1423,7 @@
                             focused = g.id
                             browse('library')
                           }}
-                          ><span class="thumb"><Art game={g} {demo} enabled={artwork} small /></span
+                          ><span class="thumb"><Art game={g} enabled={artwork} small /></span
                           ><span>{g.name || '—'}<small>AppID {g.id}</small></span></button
                         ></td
                       >
@@ -1378,7 +1462,7 @@
           {#key g.id}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable details have no buttons while the queue runs.) -->
             <aside class="inspector" tabindex="0" aria-label={t.inspected}>
-              <div class="banner"><Art game={g} {demo} enabled={artwork} wide /></div>
+              <div class="banner"><Art game={g} enabled={artwork} wide /></div>
               <div class="details">
                 <h2>{g.name || 'AppID ' + g.id}</h2>
                 <p>
@@ -1441,10 +1525,10 @@
           {#if current}
             <button class="current" title={current.name} on:click={focusLive}>
               <span class="sr">{t.now}</span>
-              <span class="thumb"><Art game={current} {demo} enabled={artwork} small /></span>
+              <span class="thumb"><Art game={current} enabled={artwork} small /></span>
               <span
                 ><strong>{current.name}</strong><small
-                  ><i></i>{t.playing} · {t.cards} {current.count}</small
+                  ><i class:uncertain={tracking !== true}></i>{tracking === undefined ? t.playing : trackingLabel} · {t.cards} {current.count}</small
                 ></span
               >
             </button>
@@ -1467,24 +1551,20 @@
                               : t.loading
                             : finished
                               ? t.finished
-                              : demo
-                                ? t.demo
-                                : t.ready}</strong
+                              : t.ready}</strong
               >
               <small
                 >{scan
                   ? scan.index + ' / ' + scan.pages
-                  : demo
-                    ? t.demoHint
-                    : t.rotation + ' · ' + duration(minutes * 60, t)}</small
+                  : t.rotation + ' · ' + duration(minutes * 60, t)}</small
               >
             </div>
           {/if}
         </div>
         {#if current}
           <div class="timer">
-            <div><span>{duration(idle, t)} {t.idle}</span><span>{duration(minutes * 60, t)}</span></div>
-            <progress aria-label={t.rotation} value={idle} max={minutes * 60}></progress>
+            <div><span>{duration(displayIdle, t)} {t.idle}</span><span>{duration(minutes * 60, t)}</span></div>
+            <progress aria-label={t.rotation} value={displayIdle} max={minutes * 60}></progress>
           </div>
         {:else if !job}
           {@render rotate()}
@@ -1513,9 +1593,7 @@
               on:click={() => run('run')}
               ><Play size={16} fill="currentColor" />{restored
                 ? t.resume
-                : demo
-                  ? t.runDemo
-                  : t.start}</button
+                : t.start}</button
             >
           {/if}
         </div>

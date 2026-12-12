@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "sessionid だけではログインできません。Steam の QR コードまたは steamLoginSecure の値を使用してください。",
+  badManual: "形式が正しくありません。steamLoginSecure の値だけを入力するか、Steam の QR コードを使用してください。",
+  secret: "この値でアカウントにアクセスできます。共有しないでください。sessionid だけではログインできません。",
+  localHelp: "ログイン、保管庫へのアクセス、ゲームの起動を行わずにローカルで確認します。",
+  readable: "読み取り可能",
+  unchecked: "未確認",
+  parallel: "他のゲームが起動中です。キューは継続しますが、カードの入手頻度が下がる可能性があります。",
+  continueAnyway: "このまま続行",
+  tracked: "Steam が検出",
+  notTracked: "未検出",
+  trackingUnknown: "検出状況不明",
+  otherGames: "他の起動中のゲーム",
   toTray: 'トレイに最小化',
   restoreApp: 'Idle Master を表示',
   quit: '終了',
@@ -25,7 +37,7 @@ export default {
   deferred: '保留中の確認',
   previousPage: '前のページ',
   nextPage: '次のページ',
-  otherGames: 'スキャン時に起動していた他のゲーム',
+
   pausedReason: '他のゲームが起動中のため一時停止しています。終了後に自動で再開します。',
   onDisk: 'インストール済み',
   offDisk: '未インストール',
@@ -33,7 +45,7 @@ export default {
   welcome: 'Steam トレーディングカード',
   intro: 'カードがまだドロップするゲームを確認し、起動するゲームを選べます。',
   how: 'ログイン方法',
-  tryDemo: 'アカウントなしで試す',
+
   connect: 'Steam にログイン',
   noSession: '保存済みのセッションがありません。Steam QR コードを選んでください。',
   forget: 'セッションを削除',
@@ -63,7 +75,7 @@ export default {
   waiting: '最初の確認を待っています',
   stopping: '停止中…',
   stale: '時間切れのため次のゲームに移ります',
-  demoLabel: 'シミュレーション',
+
   install: 'インストール状況',
   continue: '続ける',
   back: '戻る',
@@ -78,7 +90,7 @@ export default {
   checkpoint: '中断時にキューを保存',
   checkpointInfo:
     '保存済みセッションのみ。アカウント番号、残りの AppID と日時をシステムの資格情報ストアに保存します。24 時間以内に再開できます。無効にすると保存内容が削除されます。',
-  checkpointDemo: '架空の ID を別のファイルに保存します。無効にすると保存内容が削除されます。',
+
   offer: 'キューを復元',
   resume: '再開',
   review: 'キューを復元しました。選択内容を確認してから再開してください。',
@@ -91,7 +103,7 @@ export default {
   qr: 'Steam QR コード',
   manual: '手動入力',
   temp: '一時セッション',
-  demo: 'オフラインシミュレーション',
+
   settings: '設定',
   language: '言語',
   rotation: '切り替えまでの時間',
@@ -102,7 +114,7 @@ export default {
   stop: '停止',
   start: '開始',
   remember: 'この端末に保存',
-  secret: 'この値は共有しないでください。パスワードは不要です。',
+
   cards: '残りカード',
   games: '選択中のゲーム',
   drops: '確認されたドロップ',
@@ -125,7 +137,7 @@ export default {
   diag: '診断',
   check: '枚数を確認',
   prepare: 'キューを準備',
-  hint: 'セッションまたはシミュレーションを選択してください。バッジの読み込みではゲームは起動しません。',
+
   scan: 'スマートフォンで承認',
   qrHint:
     'Steam ガードでスキャンし、Steam ウィンドウを開いたままここに戻って 3 分以内に確定してください。',
@@ -153,8 +165,7 @@ export default {
   clear: '診断履歴を消去',
   license: 'ライセンス未確認',
   more: 'さらに表示',
-  runDemo: 'シミュレート',
-  demoHint: '架空のデータ・時間を加速・Steam への接続なし',
+
   select: '検索結果を選択',
   reset: 'すべて追加',
   wait: 'ゲーム切り替え中',
@@ -179,7 +190,7 @@ export default {
     '署名付き更新をダウンロードしてインストールしますか？アプリが終了することがあります。',
   installing: '署名を検証してインストール中…',
   installedUpdate: '更新が完了しました。アプリを再起動してください。',
-  updateOffline: '更新を確認するにはシミュレーションを終了してください。',
+
   hour: '時間',
   minute: '分',
   second: '秒',

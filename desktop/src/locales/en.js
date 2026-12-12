@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "A sessionid alone cannot sign you in. Use the Steam QR code or the steamLoginSecure value.",
+  badManual: "Invalid format. Enter only steamLoginSecure or use the Steam QR code.",
+  secret: "This value grants account access. Keep it private. A sessionid alone is insufficient.",
+  localHelp: "Local checks without signing in, opening the vault or starting a game.",
+  readable: "Readable",
+  unchecked: "Unverified",
+  parallel: "Other games are active. The queue will continue, but cards may drop less often.",
+  continueAnyway: "Continue anyway",
+  tracked: "Tracked by Steam",
+  notTracked: "Tracking not detected",
+  trackingUnknown: "Tracking unknown",
+  otherGames: "Other active games",
   toTray: 'Minimize to tray',
   restoreApp: 'Show Idle Master',
   quit: 'Quit',
@@ -25,7 +37,7 @@ export default {
   deferred: 'Checks deferred',
   previousPage: 'Previous page',
   nextPage: 'Next page',
-  otherGames: 'Other games active at scan time',
+
   pausedReason: 'Paused while another game is active. The queue will resume automatically.',
   onDisk: 'Installed',
   offDisk: 'Not installed',
@@ -33,7 +45,7 @@ export default {
   welcome: 'Your Steam cards',
   intro: 'See which games still have cards to drop. Then choose which ones to run.',
   how: 'Sign-in method',
-  tryDemo: 'Try without an account',
+
   connect: 'Sign in to Steam',
   noSession: 'No saved session. Choose Steam QR code to sign in.',
   forget: 'Forget session',
@@ -62,7 +74,7 @@ export default {
   waiting: 'Waiting for the first check',
   stopping: 'Stopping…',
   stale: 'Time limit reached, moving on',
-  demoLabel: 'Simulation',
+
   install: 'Installation',
   continue: 'Continue',
   back: 'Back',
@@ -77,8 +89,7 @@ export default {
   checkpoint: 'Save the queue if interrupted',
   checkpointInfo:
     'Saved session only. The system vault stores the account, pending AppIDs and timestamp. Resume within 24 h. Turning this off clears the save.',
-  checkpointDemo:
-    'Simulation only. Synthetic IDs are saved separately. Turning this off clears the save.',
+
   offer: 'Restore queue',
   resume: 'Resume',
   review: 'Queue restored. Review the selection before resuming.',
@@ -91,7 +102,7 @@ export default {
   qr: 'Steam QR code',
   manual: 'Manual entry',
   temp: 'Temporary session',
-  demo: 'Offline simulation',
+
   settings: 'Settings',
   language: 'Language',
   rotation: 'Rotation delay',
@@ -102,7 +113,7 @@ export default {
   stop: 'Stop',
   start: 'Start',
   remember: 'Remember on this device',
-  secret: 'Never share this value. No password required.',
+
   cards: 'Cards left',
   games: 'Selected games',
   drops: 'Observed drops',
@@ -125,7 +136,7 @@ export default {
   diag: 'Diagnostics',
   check: 'Check counters',
   prepare: 'Prepare your queue',
-  hint: 'Choose a session or simulation. Reading badges starts no games.',
+
   scan: 'Confirm on your phone',
   qrHint: 'Scan with Steam Guard. Return here without closing Steam and confirm within 3 minutes.',
   empty: 'No results',
@@ -152,8 +163,7 @@ export default {
   clear: 'Clear diagnostics',
   license: 'Unconfirmed license',
   more: 'Show more',
-  runDemo: 'Simulate',
-  demoHint: 'Synthetic data · Accelerated clock · No Steam access',
+
   select: 'Select matches',
   reset: 'Include all',
   wait: 'Switching games',
@@ -177,7 +187,7 @@ export default {
   installConfirm: 'Download and install this signed update? The app may close.',
   installing: 'Verifying signature and installing…',
   installedUpdate: 'Update installed. Restart the app.',
-  updateOffline: 'Leave simulation to check for updates.',
+
   hour: 'h',
   minute: 'min',
   second: 's',

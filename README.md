@@ -1,10 +1,12 @@
-# Idle Master Rust 2.0.0-rc.3
+# Idle Master Rust 2.0.0-rc.4
 
 [Published releases](https://github.com/asalemo/idle-master-rust/releases) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
 ## Try the release candidate
+
+Start with Steam Guard QR sign-in or a saved session. One game runs at a time. Existing Steam games are skipped and the queue continues with a warning when other games are active. New profiles use one hour without a counter change. Existing settings are preserved. See [local checks and background games](GUIDE.md#diagnostics-without-signing-in).
 
 Browse the library as soon as the first privacy check finishes. You can search while counters are checked. **Start** becomes available when the final selection is ready. Diagnostics separates known sale badges from unreadable game counters.
 
@@ -14,12 +16,12 @@ Check the suggested sign-in method and choose **Read badges**. Idle Master autom
 
 1. On the [release page](https://github.com/asalemo/idle-master-rust/releases), choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
 2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#english).
-3. Choose **Try without an account**. Set **3 min**, then choose **Simulate** to watch the offline rotation. The eight covers in simulation are original illustrations for fictional games. Reset the delay to **2 h** before normal use.
+3. Choose **Diagnostics** to check local files, Steam library access, detected activity and rotation without signing in. The CLI equivalent for library access and activity is `idle-master-cli local-check`.
 4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
 
 The desktop supports French, English, German, Italian, Spanish, Portuguese, Simplified Chinese, Japanese, Korean and Russian. Switch languages in Settings. Libraries show up to 100 covers per page. Selection and search include all pages. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. A live account test is still required before a stable release.
 
-**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch and never start in simulation. The update client sends no Steam data. This release candidate offers manual downloads only.
+**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch. The update client sends no Steam data. This release candidate offers manual downloads only.
 
 ## Project and credits
 
@@ -35,7 +37,7 @@ Add `--installer` to create and inspect the native package. For Windows packagin
 
 In Settings, **Save the queue if interrupted** is off by default. It is independent of saving a Steam login. Under **Saved session** the engine keeps one snapshot at game boundaries using DPAPI, Keychain or Secret Service. Only the account number, ordered pending AppIDs and timestamp are included. No raw session or diagnostic text goes into this record. The snapshot expires for reuse after 24 hours. A matching account and a fresh eligibility check are required. Restore loads the remaining selection for review. Resume starts a fresh pass with new timers. Completion, **Delete saved queue**, disabling recovery or the CLI forget command clears the live snapshot. Expiration alone does not erase it. Temporary sessions and C# imports cannot opt in.
 
-Simulation has an independent setting and writes only synthetic IDs, a zero account and a timestamp in ~/.idle-master-simulation-v1.json. The recovery test uses a disposable home and interrupts its own synthetic process. Startup checks that the CLI and runtime exist and are nonempty without opening Steam or reading credentials.
+The recovery test uses a disposable home and interrupts its own synthetic process. Startup checks that the CLI and runtime exist and are nonempty without opening Steam or reading credentials.
 
 ## Windows x64
 
@@ -62,7 +64,7 @@ Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# applicati
 
 Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 
-1. Choose **Steam QR code** or **Manual entry**. Manual mode accepts your own Steam Community steamLoginSecure value locally. Never share it or enter a Steam password in this field.
+1. Choose **Steam QR code** or **Manual entry**. A `sessionid` alone cannot authenticate a Steam account. Manual mode accepts your own Steam Community `steamLoginSecure` value locally. Never share it or enter a Steam password in this field.
 2. Leave **Remember on this device** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
 3. In manual mode use **Read badges**. For QR sign-in select **Sign in to Steam** and follow the steps below. Both paths validate the Steam Community session and preview the queue. **Check counters** checks unresolved badges individually. **Saved session** uses the Rust vault. **C# 1.12** is an optional read-only source on Windows only.
 4. **Start** starts real Steam activity. **Stop** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the app closes the engine control pipe.
@@ -143,7 +145,7 @@ Preview is read-only. It checks Steam privacy, reports aggregate counts and comp
 .\target\debug\idle-master-cli.exe queue --desktop --run --inventory --minutes 3
 ```
 
-Omit `--desktop` to use the Rust session or a masked prompt. The default timeout is 120 minutes (range 1–1440). A short timeout tests rotation and does not predict when Steam will award a card.
+Omit `--desktop` to use the Rust session or a masked prompt. The default timeout is 60 minutes (range 1–1440). A short timeout tests rotation and does not predict when Steam will award a card.
 
 - Start with the fewest confirmed remaining drops, breaking ties by AppID. Exclude private games, unknown counters and completed badges.
 - Read the individual badge before each launch. Check privacy before starting and on each poll. A privacy or network error stops the pass. A missing counter or unconfirmed license skips the game.
@@ -153,7 +155,7 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 
 ### Handover and statistics
 
-After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. Auto-resume keeps the active time already spent with an unchanged badge. A changed count resets the timer. The queue briefly reuses parsed AppID and PID pairs from unchanged process logs in memory. It still checks process liveness on every scan. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
+After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop continues by default with a warning about other active games. Opt into automatic pause in Settings. **Continue anyway** disables that preference. The local tracking signal is best effort and does not guarantee a drop. Auto-resume keeps the active time already spent with an unchanged badge. A changed count resets the timer. The queue briefly reuses parsed AppID and PID pairs from unchanged process logs in memory. It still checks process liveness on every scan. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. Verify deliveries separately in your Steam inventory. No rate history is persisted.
 

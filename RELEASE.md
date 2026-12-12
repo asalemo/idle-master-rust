@@ -1,12 +1,12 @@
-# Idle Master Rust 2.0.0-rc.3
+# Idle Master Rust 2.0.0-rc.4
 
 [Inventory test](GUIDE.md#verify-cards-and-rotation) · [Test de réception](GUIDE.md#vérifier-les-cartes-et-la-rotation)
 
 | Platform | Installer | Portable |
 | --- | --- | --- |
-| Windows x64 | `IdleMaster-2.0.0-rc.3-win32-x64.msi` | `IdleMaster-2.0.0-rc.3-win32-x64.zip` |
-| macOS Apple Silicon | `IdleMaster-2.0.0-rc.3-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.3-darwin-arm64.tar.gz` |
-| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.3-linux-x64.deb` | `IdleMaster-2.0.0-rc.3-linux-x64.tar.gz` |
+| Windows x64 | `IdleMaster-2.0.0-rc.4-win32-x64.msi` | `IdleMaster-2.0.0-rc.4-win32-x64.zip` |
+| macOS Apple Silicon | `IdleMaster-2.0.0-rc.4-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.4-darwin-arm64.tar.gz` |
+| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.4-linux-x64.deb` | `IdleMaster-2.0.0-rc.4-linux-x64.tar.gz` |
 
 ## English
 
@@ -16,8 +16,8 @@ This release candidate checks up to 24 unclear badge counts automatically and sh
 
 - Explore the library in ten languages, search across pages and choose a single game or a queue.
 - Use Steam Guard QR sign-in or manual entry. Saving the session and restoring a queue are separate choices.
-- Private games are skipped. The timer pauses during detected conflicts and continues if the count is unchanged. Diagnostics explains stalled games.
-- Choose **Try without an account → 3 min → Simulate** first. Restore **2 h** afterwards. A decrease in the badge counter estimates drops. Check the Steam inventory for actual awards.
+- Private games are skipped. Other games trigger a warning. Automatic pause is optional. The footer shows elapsed time and local Steam tracking. Diagnostics explains stalled games.
+- Choose **Diagnostics** before signing in to check the installation and detected activity. Use the Steam QR code or a saved session. A `sessionid` alone cannot sign you in. The default rotation is one hour with no change. Earlier preferences are preserved.
 
 **Testing limits.** The automated tests use synthetic data. Live sign-in and drops still need testing. These files have no verified publisher signature. The macOS application has an ad hoc signature and lacks notarization. Follow your system’s security guidance. Do not share session cookies, QR codes or account information in bug reports.
 
@@ -29,7 +29,7 @@ Cette version vérifie automatiquement jusqu’à 24 compteurs incomplets et aff
 
 - Parcourez les jeux en dix langues et choisissez un seul jeu ou une file.
 - Connectez-vous par QR code Steam Guard ou saisie manuelle. La mémorisation de la session et la reprise de la file sont indépendantes.
-- Les jeux privés sont ignorés. La rotation se met en pause si un autre jeu est détecté et conserve le temps écoulé si le compteur reste identique.
-- Commencez par **Essayer sans compte → 3 min → Simuler** puis remettez **2 h**. Consultez **Diagnostics** en cas de blocage. Seul l’inventaire Steam confirme les cartes reçues.
+- Les jeux privés sont ignorés. Les autres jeux déclenchent un avertissement. La pause est facultative. Le bandeau indique le temps écoulé et le suivi local par Steam.
+- Choisissez **Diagnostics** avant de vous connecter pour vérifier les fichiers et l’activité locale. Utilisez le QR code Steam ou une session mémorisée. Le cookie `sessionid` seul ne suffit pas. La rotation initiale est de 1 h sans changement. Les anciens réglages sont conservés.
 
 **Limites du test.** Les contrôles automatisés utilisent des données fictives. La connexion réelle et les cartes restent à vérifier. Les paquets n’ont pas de signature d’éditeur vérifiée. L’application macOS n’est pas notariée. Respectez les avertissements du système. Ne joignez jamais de cookie, de QR code ou d’information de compte à un rapport de bug.

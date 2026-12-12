@@ -15,7 +15,7 @@ try {
   for (const size of sizes) {
     await page.setContent(`<body style="margin:0"><svg width="${size}" height="${size}" viewBox="0 0 42 42">
       <rect x="1" y="1" width="40" height="40" rx="10" fill="#222337"/>
-      <g transform="translate(3 4)">${vector}</g>
+      <g transform="translate(3 3)">${vector}</g>
     </svg></body>`)
     images.set(size, await page.locator('svg').screenshot({ omitBackground: true }))
   }

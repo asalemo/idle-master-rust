@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "仅凭 sessionid 无法登录。请使用 Steam 二维码或 steamLoginSecure 的值。",
+  badManual: "格式错误。请仅输入 steamLoginSecure 或使用 Steam 二维码。",
+  secret: "此值可用于访问账户，请保密。仅凭 sessionid 无法登录。",
+  localHelp: "仅检查本机，不登录账户、不打开凭据库、不启动游戏。",
+  readable: "可读取",
+  unchecked: "未验证",
+  parallel: "其他游戏正在运行。队列将继续，但掉卡可能变慢。",
+  continueAnyway: "仍然继续",
+  tracked: "Steam 已识别",
+  notTracked: "未检测到跟踪",
+  trackingUnknown: "跟踪状态未知",
+  otherGames: "其他运行中的游戏",
   toTray: '最小化到系统托盘',
   restoreApp: '显示 Idle Master',
   quit: '退出',
@@ -25,7 +37,7 @@ export default {
   deferred: '延后检查',
   previousPage: '上一页',
   nextPage: '下一页',
-  otherGames: '扫描时运行的其他游戏',
+
   pausedReason: '检测到其他游戏，队列已暂停。其他游戏结束后会自动继续。',
   onDisk: '已安装',
   offDisk: '未安装',
@@ -33,7 +45,7 @@ export default {
   welcome: '你的 Steam 卡牌',
   intro: '查看还有卡牌掉落的游戏，再选择要运行的游戏。',
   how: '登录方式',
-  tryDemo: '无需账号即可试用',
+
   connect: '登录 Steam',
   noSession: '未找到已保存的会话。请选择 Steam 二维码登录。',
   forget: '忘记会话',
@@ -62,7 +74,7 @@ export default {
   waiting: '正在等待首次检查',
   stopping: '正在停止…',
   stale: '已达到时限，切换到下一个游戏',
-  demoLabel: '模拟',
+
   install: '安装状态',
   continue: '继续',
   back: '返回',
@@ -77,7 +89,7 @@ export default {
   checkpoint: '中断时保存队列',
   checkpointInfo:
     '仅限已保存的会话。系统凭据库保存账号编号、剩余的 AppID 和时间。可在 24 小时内恢复。关闭后会删除记录。',
-  checkpointDemo: '仅用于模拟。虚拟游戏编号单独保存。关闭后会删除记录。',
+
   offer: '恢复队列',
   resume: '继续运行',
   review: '队列已恢复。请在继续前检查所选游戏。',
@@ -90,7 +102,7 @@ export default {
   qr: 'Steam 二维码',
   manual: '手动输入',
   temp: '临时会话',
-  demo: '离线模拟',
+
   settings: '设置',
   language: '语言',
   rotation: '切换等待时间',
@@ -101,7 +113,7 @@ export default {
   stop: '停止',
   start: '开始',
   remember: '在此设备上记住我',
-  secret: '切勿分享此值。无需输入密码。',
+
   cards: '剩余卡牌',
   games: '所选游戏',
   drops: '观测到的掉落',
@@ -124,7 +136,7 @@ export default {
   diag: '诊断',
   check: '检查卡牌数量',
   prepare: '准备队列',
-  hint: '请选择会话或模拟模式。读取徽章不会启动游戏。',
+
   scan: '请在手机上确认',
   qrHint: '用 Steam 令牌扫码。保持 Steam 窗口打开，返回此处并在 3 分钟内确认。',
   empty: '没有结果',
@@ -151,8 +163,7 @@ export default {
   clear: '清空诊断',
   license: '无法确认许可',
   more: '显示更多',
-  runDemo: '开始模拟',
-  demoHint: '虚拟数据 · 加速计时 · 不访问 Steam',
+
   select: '选择筛选结果',
   reset: '全部加入',
   wait: '正在切换游戏',
@@ -176,7 +187,7 @@ export default {
   installConfirm: '下载并安装此签名更新吗？应用可能会关闭。',
   installing: '正在验证签名并安装…',
   installedUpdate: '更新已安装，请重启应用。',
-  updateOffline: '请退出模拟模式后再检查更新。',
+
   hour: '小时',
   minute: '分钟',
   second: '秒',

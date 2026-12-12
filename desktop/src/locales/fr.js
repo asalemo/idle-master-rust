@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "Le cookie sessionid ne permet pas de se connecter. Utilisez le QR code Steam ou la valeur de steamLoginSecure.",
+  badManual: "Format incorrect. Saisissez uniquement steamLoginSecure ou choisissez le QR code Steam.",
+  secret: "Cette valeur donne accès à votre compte. Gardez-la secrète. Le sessionid seul ne suffit pas.",
+  localHelp: "Vérification locale sans connexion au compte, lecture du coffre ni lancement de jeu.",
+  readable: "Lisible",
+  unchecked: "Non vérifié",
+  parallel: "La file continue. Les cartes peuvent arriver moins souvent si plusieurs jeux tournent.",
+  continueAnyway: "Continuer quand même",
+  tracked: "Suivi par Steam",
+  notTracked: "Suivi non détecté",
+  trackingUnknown: "Suivi inconnu",
+  otherGames: "Jeux actifs hors file",
   toTray: 'Réduire dans la zone de notification',
   restoreApp: 'Afficher Idle Master',
   quit: 'Quitter',
@@ -25,7 +37,7 @@ export default {
   deferred: 'Vérifications différées',
   previousPage: 'Page précédente',
   nextPage: 'Page suivante',
-  otherGames: 'Autres jeux actifs lors de l’analyse',
+
   pausedReason: 'En pause pendant qu’un autre jeu est actif. La file reprendra automatiquement.',
   onDisk: 'Installé',
   offDisk: 'Non installé',
@@ -34,7 +46,7 @@ export default {
   intro:
     'Retrouvez les jeux qui ont encore des cartes à donner. Vous choisissez ensuite lesquels lancer.',
   how: 'Mode de connexion',
-  tryDemo: 'Essayer sans compte',
+
   connect: 'Se connecter à Steam',
   noSession: 'Aucune session enregistrée. Choisissez le QR code Steam pour vous connecter.',
   forget: 'Oublier la session',
@@ -64,7 +76,7 @@ export default {
   waiting: 'En attente du premier contrôle',
   stopping: 'Arrêt en cours…',
   stale: 'Délai atteint, passage au jeu suivant',
-  demoLabel: 'Simulation',
+
   install: 'Installation',
   continue: 'Continuer',
   back: 'Retour',
@@ -79,8 +91,7 @@ export default {
   checkpoint: 'Conserver la file en cas d’interruption',
   checkpointInfo:
     'Session mémorisée uniquement. Le coffre système conserve le compte, les AppID restants et la date. Reprise possible pendant 24 h. Désactiver efface la sauvegarde.',
-  checkpointDemo:
-    'Simulation uniquement. Les identifiants fictifs sont conservés séparément. Désactiver efface la sauvegarde.',
+
   offer: 'Restaurer la file',
   resume: 'Reprendre',
   review: 'File restaurée. Vérifiez la sélection avant de reprendre.',
@@ -93,7 +104,7 @@ export default {
   qr: 'QR code Steam',
   manual: 'Saisie manuelle',
   temp: 'Session temporaire',
-  demo: 'Simulation hors ligne',
+
   settings: 'Réglages',
   language: 'Langue',
   rotation: 'Délai de rotation',
@@ -104,7 +115,7 @@ export default {
   stop: 'Arrêter',
   start: 'Démarrer',
   remember: 'Mémoriser sur cet appareil',
-  secret: 'Ne partagez jamais cette valeur. Aucun mot de passe requis.',
+
   cards: 'Cartes restantes',
   games: 'Jeux sélectionnés',
   drops: 'Baisses observées',
@@ -127,7 +138,7 @@ export default {
   diag: 'Diagnostics',
   check: 'Vérifier les compteurs',
   prepare: 'Préparez votre file',
-  hint: 'Choisissez une session ou la simulation. La lecture des badges ne lance aucun jeu.',
+
   scan: 'Validez sur votre téléphone',
   qrHint:
     'Scannez le QR code dans Steam Guard. Revenez ici sans fermer la fenêtre Steam et confirmez sous 3 minutes.',
@@ -155,8 +166,7 @@ export default {
   clear: 'Effacer les diagnostics',
   license: 'Licence non confirmée',
   more: 'Afficher plus',
-  runDemo: 'Simuler',
-  demoHint: 'Données fictives · Horloge accélérée · Aucun accès à Steam',
+
   select: 'Sélectionner les résultats',
   reset: 'Tout inclure',
   wait: 'Changement de jeu',
@@ -180,7 +190,7 @@ export default {
   installConfirm: 'Télécharger et installer cette version signée ? L’application peut se fermer.',
   installing: 'Vérification de la signature et installation…',
   installedUpdate: 'Mise à jour installée. Relancez l’application.',
-  updateOffline: 'Quittez la simulation pour vérifier les mises à jour.',
+
   hour: 'h',
   minute: 'min',
   second: 's',

@@ -118,7 +118,6 @@ option {
   color: white;
 }
 button.quiet,
-.demoLink,
 .book,
 .rowLink,
 .current,
@@ -271,39 +270,25 @@ dl div {
   color: white;
 }
 .welcome {
-  display: grid;
-  grid-template-columns: 48% 52%;
-  min-height: 100dvh;
-  background: #171824;
-}
-.poster {
-  background-size: cover;
-  background-position: 61% center;
-  position: relative;
-  padding: 34px 40px;
-  isolation: isolate;
-}
-.poster::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, #13141e9c, transparent 28%);
-}
-.entry {
   display: flex;
   flex-direction: column;
-  padding: 23px 34px 45px;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.entry {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 26px 68px;
 }
 .entryTools {
   justify-content: flex-end;
-  margin-bottom: 12px;
 }
 .entryTools button {
   padding: 9px;
 }
 .sign {
-  width: min(100%, 388px);
+  width: min(100%, 412px);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -342,13 +327,45 @@ dl div {
   font-size: 0.92rem;
   margin-top: 3px;
 }
-.demoLink {
-  color: #c6b7ff;
-  align-self: center;
+.loginLinks {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--edge);
+  padding-top: 11px;
 }
-.sign .demoLink:hover:enabled {
-  background: #292641;
-  border-color: transparent;
+.loginLinks button.quiet {
+  color: var(--accent);
+}
+.entryError, .trackingLine {
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+.trackingLine {
+  color: var(--ink);
+  margin-top: 12px;
+}
+.current i.uncertain {
+  background: var(--warn);
+}
+.readout dl div {
+  padding: 13px 0;
+  justify-content: space-between;
+}
+.readout dd {
+  text-align: right;
+}
+.readout .warning { margin-top: 12px; }
+.readyLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: var(--green);
+}
+.sign .heading {
+  justify-content: space-between;
 }
 .sign .warning {
   border-radius: 8px;
@@ -1038,9 +1055,6 @@ footer .rotation {
   .entry {
     padding-inline: 26px;
   }
-  .poster {
-    padding: 24px 20px;
-  }
   .timer {
     flex: 0.85;
   }
@@ -1071,9 +1085,6 @@ footer .rotation {
   }
   .entry {
     padding-block: 15px 20px;
-  }
-  .entryTools {
-    margin-bottom: 8px;
   }
   .sign {
     gap: 10px;
@@ -1106,13 +1117,8 @@ footer .rotation {
   }
 }
 @media (max-width: 740px) {
-  .welcome,
   .withDetail {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .poster {
-    min-height: 130px;
-    background-position: 50% 67%;
   }
   .inspector {
     border-left: 0;

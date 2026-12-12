@@ -12,7 +12,7 @@ mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli simulate | session-status | inventory-check [--desktop] | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run [--inventory]] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli simulate | local-check | session-status | inventory-check [--desktop] | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run [--inventory]] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -60,7 +60,7 @@ fn parse(args: &[&str]) -> Result<Command> {
             Ok(Command::Queue(
                 source,
                 live,
-                minutes.unwrap_or(120),
+                minutes.unwrap_or(60),
                 inventory,
             ))
         }
@@ -109,6 +109,14 @@ fn parse(args: &[&str]) -> Result<Command> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["local-check"] {
+        let report = serde_json::json!({
+            "library": activity::installed().is_some(),
+            "running": activity::active(&activity::Monitor::default()).map(|ids| ids.len()),
+        });
+        println!("{report}");
+        return Ok(());
+    }
     if args == ["session-status"] {
         println!("{}", session_sources::status());
         return Ok(());
@@ -203,7 +211,7 @@ fn run() -> Result<()> {
             [s] if s == "--desktop" => Source::Desktop,
             _ => return Err(USAGE),
         };
-        return queue::start(source, false, 120, true);
+        return queue::start(source, false, 60, true);
     }
     match parse(&args.iter().map(String::as_str).collect::<Vec<_>>())? {
         Command::Help => println!("{USAGE}"),
@@ -287,7 +295,7 @@ fn remember_is_explicit() {
 fn preview_by_default() {
     assert_eq!(
         parse(&["queue", "--desktop"]),
-        Ok(Command::Queue(Source::Desktop, false, 120, false))
+        Ok(Command::Queue(Source::Desktop, false, 60, false))
     );
     assert_eq!(
         parse(&["queue", "--run", "--minutes", "3"]),
@@ -296,7 +304,7 @@ fn preview_by_default() {
     assert!(parse(&["queue", "--inventory"]).is_err());
     assert_eq!(
         parse(&["queue", "--inventory", "--run"]),
-        Ok(Command::Queue(Source::Auto, true, 120, true))
+        Ok(Command::Queue(Source::Auto, true, 60, true))
     );
     for n in ["0", "1441", "-1", "bad"] {
         assert!(parse(&["queue", "--minutes", n]).is_err());

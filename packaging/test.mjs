@@ -20,6 +20,7 @@ assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.
 assert.deepEqual(packageVersions('2.0.0-rc.2'), { msi: '2.0.62', deb: '2.0.0~rc.2' })
 assert.deepEqual(packageVersions('2.0.0-rc.3'), { msi: '2.0.63', deb: '2.0.0~rc.3' })
 assert.deepEqual(packageVersions('2.0.0-beta.2'), { msi: '2.0.32', deb: '2.0.0~beta.2' })
+assert.deepEqual(packageVersions('2.0.0-rc.4'), { msi: '2.0.64', deb: '2.0.0~rc.4' })
 const stages = [
   '2.0.0-alpha.1',
   '2.0.0-alpha.29',
@@ -28,6 +29,7 @@ const stages = [
   '2.0.0-rc.1',
   '2.0.0-rc.2',
   '2.0.0-rc.3',
+  '2.0.0-rc.4',
   '2.0.0',
   '2.0.1-alpha.1',
   '2.0.1',

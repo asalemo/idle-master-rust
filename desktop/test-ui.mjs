@@ -65,6 +65,14 @@ try {
       transformCallback: () => 1,
       unregisterCallback: () => {},
       invoke: async (cmd, args) => {
+        if (cmd === 'local_check') {
+          window.diagnostics = (window.diagnostics || 0) + 1
+          return window.report || {library:true, running:2}
+        }
+        if (cmd === 'continue_queue') {
+          window.continued = true
+          return
+        }
         if (cmd === 'check_files') return window.missing || []
         if (cmd === 'session_sources') return JSON.parse(sessionStorage.sources || '{}')
         if (cmd === 'launch_at_login') {
@@ -165,13 +173,13 @@ try {
           send({ type: 'verifying', index: 2, total: 18 })
           if (!(await new Promise((resolve) => (finish = window.finishPreview = resolve)))) return
         }
-        send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: 0,
-          ...(args.session !== 'demo' ? { checked: 18, resolved: 16, deferred: 3 } : {}) })
+        send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: window.running ?? 0,
+          checked: 18, resolved: 16, deferred: 3 })
         if (args.action === 'preview' && args.recovery === 'save')
           send({ type: 'recovery', ids: [110, 101] })
         if (args.action === 'run') {
           if (window.replay) {
-            if (args.session !== 'demo' || args.minutes !== 3) throw new Error('Invalid simulation')
+            if (args.session !== 'rust' || args.minutes !== 3) throw new Error('Invalid simulation')
             for (const e of window.replay) send(e)
             await new Promise((resolve) => (finish = resolve))
             return
@@ -241,9 +249,42 @@ try {
       width + 'px ' + (await page.locator('html').getAttribute('lang')) + ' ' + overflow,
     )
   }
-  await button('Essayer sans compte').waitFor()
-  await capture('welcome')
   const fr = texts.fr
+  await button(fr.diag).waitFor()
+  assert.equal(await source.locator('option[value="demo"]').count(), 0)
+  assert.equal(await page.locator('.poster,img').count(), 0)
+  await capture('welcome')
+  await click(fr.diag)
+  await page.getByText(fr.filesOk).waitFor()
+  await page.getByText(fr.parallel).waitFor()
+  assert.equal(await page.evaluate(() => window.lastSource), undefined)
+  assert.equal(await page.evaluate(() => window.diagnostics), 1)
+  await capture('local')
+  await page.evaluate(() => (window.report = {library:false,running:null}))
+  await click(fr.refresh)
+  await page.waitForFunction(() => window.diagnostics === 2)
+  assert.equal(await page.getByText(fr.unchecked, {exact:true}).count(), 2)
+  await click(fr.back)
+  await source.selectOption('new')
+  for (const [invalid, message] of [
+    ['0123456789abcdef01234567',fr.sessionIdOnly], ['sessionid=test',fr.sessionIdOnly],
+    ['76561198000000000',fr.badManual], ['76561198000000000||synthetic; test=x',fr.badManual],
+  ]) {
+    await page.getByLabel('steamLoginSecure').fill(invalid)
+    await page.getByRole('alert').getByText(message).waitFor()
+    assert.ok(await button(fr.read).isDisabled())
+    assert.equal(await page.evaluate(() => window.lastSource), undefined)
+    assert.equal(await page.evaluate((v) => JSON.stringify(localStorage).includes(v),invalid),false)
+  }
+  await page.getByLabel('steamLoginSecure').fill('0123456789abcdef01234567')
+  await fits(780,580)
+  await capture('manual')
+  await click(fr.qr)
+  await fits(1200,820)
+  await click(fr.settings)
+  assert.equal(await page.getByLabel(fr.rotation, {exact:true}).inputValue(),'60')
+  assert.equal(await page.getByLabel(fr.pause).isChecked(),false)
+  await click(fr.back)
   await page.evaluate(() => (localStorage.preferences = JSON.stringify({ artwork: false })))
   for (const [rust, desktop, expected] of [
     [false, true, 'desktop'],
@@ -350,11 +391,10 @@ try {
   await page.getByLabel(fr.artwork).uncheck()
   await auto.check()
   await page.reload()
-  await click(fr.tryDemo)
-  await click(fr.settings)
-  assert.ok(await button(fr.checkUpdates).isDisabled())
+  await click(fr.diag)
+  await page.getByText(fr.filesOk).waitFor()
   assert.equal(await page.evaluate(() => window.checked), undefined)
-  await changeSession.click()
+  await click(fr.back)
   await source.selectOption('rust')
   await click(fr.read)
   await shelf.first().waitFor()
@@ -362,18 +402,18 @@ try {
   assert.equal(await page.evaluate(() => window.checked), 1)
   await click(fr.settings)
   await auto.uncheck()
-  await page.getByLabel(fr.artwork).check()
   await changeSession.click()
   await page.reload()
-  await button(fr.tryDemo).waitFor()
+  await button(fr.diag).waitFor()
   console.log('Update checks passed with isolated fixtures')
   await fits(780, 550)
   await capture('welcome-small')
   await fits(1200, 820)
-  await click('Essayer sans compte')
+  await source.selectOption('rust')
+  await click(fr.read)
   await shelf.first().waitFor()
   assert.equal(await shelf.count(), 8)
-  assert.equal(await page.evaluate(() => window.lastSource), 'demo')
+  assert.equal(await page.evaluate(() => window.lastSource), 'rust')
   await capture('library')
   await cover('Paper Trails')
   assert.equal(await page.locator('.inspector h2').innerText(), 'Paper Trails')
@@ -387,8 +427,19 @@ try {
   await page.getByRole('searchbox').fill('zzzz')
   await click('Effacer les filtres')
   await page.getByLabel('Délai de rotation').selectOption({ label: '3 min' })
-  await click('Simuler')
+  await click(fr.start)
   await page.locator('footer .current').waitFor()
+  await page.evaluate(() => window.emit({type:'activity',id:101,running:2,tracked:true}))
+  await page.locator('footer').getByText(new RegExp(fr.tracked)).waitFor()
+  await page.locator('.concurrent').getByText(new RegExp(fr.parallel)).waitFor()
+  assert.equal(await page.evaluate(() => window.selection[1]), false)
+  await capture('parallel')
+  await page.waitForFunction(() => document.querySelector('.timer progress')?.value > 60)
+  await page.evaluate(() => window.emit({type:'reading',id:101,idle:60,count:3,earned:1,drops:1,rate:2,gameRate:2}))
+  await page.waitForFunction(() => document.querySelector('.timer progress')?.value === 60)
+  await page.evaluate(() => window.emit({type:'activity',id:101,running:0,tracked:false}))
+  await page.locator('footer').getByText(new RegExp(fr.notTracked)).waitFor()
+  await page.locator('.concurrent').waitFor({state:'hidden'})
   await cover('Skyline Valley')
   assert.equal(await page.locator('.inspector h2').innerText(), 'Skyline Valley')
   assert.equal(await page.locator('footer .current strong').innerText(), 'Solar Drift')
@@ -431,10 +482,13 @@ try {
   await page.evaluate(() => {
     window.emit({ type: 'skip', id: 103, reason: 'paused' })
     window.emit({ type: 'paused' })
+  })
+  await page.getByText(fr.pausedReason,{exact:true}).first().waitFor()
+  await page.evaluate(() => {
     window.emit({ type: 'resumed' })
     window.emit({ type: 'started', id: 103, count: 6, idle: 60 })
   })
-  assert.match(await page.locator('.timer').innerText(), /1 min sans changement/)
+  assert.match(await page.locator('.timer').innerText(), /1 min( \d+ s)? sans changement/)
   await page.evaluate(() => window.emit({ type: 'skip', id: 103, reason: 'private' }))
   assert.doesNotMatch(await page.getByRole('log').innerText(), /Paper Trails/)
   await click('Arrêter')
@@ -444,6 +498,8 @@ try {
   await audit('statistics')
   await fits(1200, 820)
   assert.deepEqual(external, [])
+  await click(fr.settings)
+  await page.getByLabel(fr.artwork).check()
   await changeSession.click()
   assert.equal(await page.evaluate(() => window.cleared), true)
   await source.selectOption('rust')
@@ -465,7 +521,7 @@ try {
   await page.evaluate(() => (window.holdCheck = false))
   await source.selectOption('new')
   assert.ok(await button('Lire les badges').isDisabled())
-  await page.getByLabel('steamLoginSecure').fill('synthetic')
+  await page.getByLabel('steamLoginSecure').fill(' steamLoginSecure=76561198000000000%7c%7Csynthetic ')
   assert.equal(await shelf.count(), 0)
   assert.equal(await button('Démarrer').count(), 0)
   await click('Lire les badges')
@@ -489,7 +545,7 @@ try {
   await click('Réglages')
   assert.equal(await source.inputValue(), 'memory')
   await source.selectOption('new')
-  await page.getByLabel('steamLoginSecure').fill('synthetic')
+  await page.getByLabel('steamLoginSecure').fill(' steamLoginSecure=76561198000000000%7c%7Csynthetic ')
   await page.getByRole('checkbox').check()
   await click('Lire les badges')
   await shelf.first().waitFor()
@@ -524,20 +580,35 @@ try {
     ])
     await changeSession.click()
   }
-  await source.selectOption('demo')
-  await click('Simulation hors ligne')
+  await source.selectOption('rust')
+  await click(fr.settings)
+  await page.getByLabel(fr.pause).check()
+  await click(fr.back)
+  await source.selectOption('rust')
+  await page.evaluate(() => window.running = 2)
+  await click(fr.read)
   await page.getByLabel('Installation', { exact: true }).selectOption('absent')
   assert.equal(await shelf.count(), 4)
   await click('Sélectionner les résultats')
   await tab('File de jeux')
   await click('Placer en tête Blue Hour')
-  await click('Simuler')
+  await click(fr.start)
   await page.locator('tr.live').waitFor()
   assert.match(await page.locator('tr.live').textContent(), /Blue Hour/)
   assert.deepEqual(await page.evaluate(() => window.selection), [[108, 102, 103, 110], true])
   await click('Arrêter')
   await click('Réglages')
-  await page.getByLabel('Suspendre si un autre jeu est détecté').uncheck()
+  assert.ok(await page.getByLabel(fr.pause).isChecked())
+  await tab(fr.library)
+  await click(fr.start)
+  await page.locator('tr.live, .current').first().waitFor()
+  await page.evaluate(() => window.emit({type:'paused'}))
+  await click(fr.continueAnyway)
+  assert.equal(await page.evaluate(() => window.continued),true)
+  await page.evaluate(() => window.emit({type:'resumed'}))
+  await click(fr.stop)
+  await click(fr.settings)
+  assert.equal(await page.getByLabel(fr.pause).isChecked(),false)
   const resumeSetting = page.getByLabel('Conserver la file en cas d’interruption')
   assert.equal(await resumeSetting.isChecked(), false)
   await audit('settings')
@@ -550,11 +621,12 @@ try {
   await source.selectOption('rust')
   await click('Lire les badges')
   await shelf.first().waitFor()
-  assert.equal(await page.evaluate(() => window.lastRecovery), null)
+  assert.equal(await page.evaluate(() => window.lastRecovery), 'save')
   assert.equal(await page.locator('.shelf img').count(), 0)
   assert.deepEqual(external, [])
   await changeSession.click()
-  await click('Essayer sans compte')
+  await source.selectOption('rust')
+  await click(fr.read)
   await page.getByRole('button', { name: /Restaurer la file/ }).click()
   assert.equal(await page.locator('tbody tr').count(), 2)
   assert.match(await page.locator('tbody tr').first().textContent(), /The Silent Islands/)
@@ -574,9 +646,9 @@ try {
   await click('Réglages')
   await click('Effacer la file sauvegardée')
   await page.getByText(/File sauvegardée effacée/).waitFor()
-  assert.equal(await page.evaluate(() => window.discardSource), 'demo')
+  assert.equal(await page.evaluate(() => window.discardSource), 'rust')
   await resumeSetting.uncheck()
-  await page.waitForFunction(() => JSON.parse(localStorage.preferences).saveDemo === false)
+  await page.waitForFunction(() => JSON.parse(localStorage.preferences).saveSteam === false)
   for (const lang of [...Object.keys(texts).filter((lang) => lang !== 'fr'), 'fr']) {
     await page.locator('.prefs .locale select').selectOption(lang)
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
@@ -588,7 +660,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'autoUpdates', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'saveDemo', 'saveSteam', 'sort'],
+    ['artwork', 'autoUpdates', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')
@@ -606,9 +678,10 @@ try {
     const events = await rotationEvents(process.argv[2])
     await fits(1200, 820)
     await changeSession.click()
-    await click('Essayer sans compte')
+    await source.selectOption('rust')
+    await click(fr.read)
     await page.evaluate((trace) => (window.replay = trace), events)
-    await click('Simuler')
+    await click(fr.start)
     await page.getByText(/Solar Drift · 3 min · Délai atteint/).waitFor()
     assert.equal(await page.locator('.current strong').innerText(), 'Skyline Valley')
     assert.equal(await page.locator('.earned strong').innerText(), '2')

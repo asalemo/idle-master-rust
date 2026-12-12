@@ -1,4 +1,16 @@
 export default {
+  sessionIdOnly: "Eine sessionid allein reicht nicht aus. Nutze den Steam-QR-Code oder den Wert von steamLoginSecure.",
+  badManual: "Ungültiges Format. Nur steamLoginSecure eingeben oder den Steam-QR-Code nutzen.",
+  secret: "Dieser Wert ermöglicht Kontozugriff. Halte ihn geheim. Eine sessionid allein reicht nicht aus.",
+  localHelp: "Lokale Prüfung ohne Anmeldung, Tresorzugriff oder Spielstart.",
+  readable: "Lesbar",
+  unchecked: "Ungeprüft",
+  parallel: "Andere Spiele laufen. Die Warteschlange läuft weiter, aber Karten können seltener erscheinen.",
+  continueAnyway: "Trotzdem fortfahren",
+  tracked: "Von Steam erfasst",
+  notTracked: "Nicht erfasst",
+  trackingUnknown: "Erfassung unbekannt",
+  otherGames: "Andere aktive Spiele",
   toTray: 'In den Infobereich minimieren',
   restoreApp: 'Idle Master anzeigen',
   quit: 'Beenden',
@@ -25,7 +37,7 @@ export default {
   deferred: 'Zurückgestellte Prüfungen',
   previousPage: 'Vorherige Seite',
   nextPage: 'Nächste Seite',
-  otherGames: 'Andere aktive Spiele beim Scan',
+
   pausedReason: 'Ein anderes Spiel ist aktiv. Die Warteschlange wird danach automatisch fortgesetzt.',
   onDisk: 'Installiert',
   offDisk: 'Nicht installiert',
@@ -33,7 +45,7 @@ export default {
   welcome: 'Deine Steam-Karten',
   intro: 'Finde Spiele mit ausstehenden Karten und entscheide, welche du startest.',
   how: 'Anmeldemethode',
-  tryDemo: 'Ohne Konto testen',
+
   connect: 'Bei Steam anmelden',
   noSession: 'Keine gespeicherte Sitzung. Mit Steam-QR-Code anmelden.',
   forget: 'Sitzung löschen',
@@ -62,7 +74,7 @@ export default {
   waiting: 'Warte auf erste Prüfung',
   stopping: 'Wird beendet…',
   stale: 'Zeit abgelaufen, Spielwechsel',
-  demoLabel: 'Simulation',
+
   install: 'Installation',
   continue: 'Weiter',
   back: 'Zurück',
@@ -77,7 +89,7 @@ export default {
   checkpoint: 'Warteschlange bei Abbruch sichern',
   checkpointInfo:
     'Nur gespeicherte Sitzung. Kontonummer, ausstehende AppIDs und Zeitstempel im Systemtresor. 24 h gültig. Ausschalten löscht den Stand.',
-  checkpointDemo: 'Nur Simulation. Test-IDs werden separat gespeichert. Ausschalten löscht den Stand.',
+
   offer: 'Liste laden',
   resume: 'Fortsetzen',
   review: 'Liste geladen. Vor dem Fortsetzen Auswahl prüfen.',
@@ -90,7 +102,7 @@ export default {
   qr: 'Steam-QR-Code',
   manual: 'Manuelle Eingabe',
   temp: 'Temporäre Sitzung',
-  demo: 'Offline-Simulation',
+
   settings: 'Einstellungen',
   language: 'Sprache',
   rotation: 'Wechselintervall',
@@ -101,7 +113,7 @@ export default {
   stop: 'Stoppen',
   start: 'Starten',
   remember: 'Auf diesem Gerät speichern',
-  secret: 'Diesen Wert niemals teilen. Kein Passwort nötig.',
+
   cards: 'Übrige Karten',
   games: 'Ausgewählte Spiele',
   drops: 'Beobachtete Drops',
@@ -124,7 +136,7 @@ export default {
   diag: 'Diagnose',
   check: 'Zähler prüfen',
   prepare: 'Warteschlange vorbereiten',
-  hint: 'Sitzung oder Simulation wählen. Beim Lesen startet kein Spiel.',
+
   scan: 'Am Handy bestätigen',
   qrHint: 'Mit Steam Guard scannen. Steam offen lassen und hier innerhalb von 3 Minuten bestätigen.',
   empty: 'Keine Treffer',
@@ -151,8 +163,7 @@ export default {
   clear: 'Diagnose löschen',
   license: 'Lizenz unbestätigt',
   more: 'Mehr anzeigen',
-  runDemo: 'Simulieren',
-  demoHint: 'Testdaten · Zeitraffer · Kein Steam-Zugriff',
+
   select: 'Treffer auswählen',
   reset: 'Alle aufnehmen',
   wait: 'Spielwechsel',
@@ -177,7 +188,7 @@ export default {
   installConfirm: 'Signiertes Update herunterladen und installieren? Die App kann sich schließen.',
   installing: 'Signaturprüfung und Installation…',
   installedUpdate: 'Update installiert. Starte die App neu.',
-  updateOffline: 'Beende die Simulation, um nach Updates zu suchen.',
+
   hour: 'Std.',
   minute: 'Min.',
   second: 'Sek.',

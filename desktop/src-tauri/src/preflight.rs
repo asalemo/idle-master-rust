@@ -45,6 +45,56 @@ pub fn engine() -> Result<PathBuf, String> {
     Ok(dir.join(ENGINE))
 }
 
+// Explicit local diagnostic only. No account data, Steam login or game launch.
+#[tauri::command]
+pub async fn local_check(window: WebviewWindow) -> Result<serde_json::Value, ()> {
+    main_only(&window).map_err(|_| ())?;
+    tauri::async_runtime::spawn_blocking(|| {
+        use std::{
+            process::{Command, Stdio},
+            time::{Duration, Instant},
+        };
+        let mut cmd = Command::new(engine().map_err(|_| ())?);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        let mut child = cmd
+            .arg("local-check")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| ())?;
+        let start = Instant::now();
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if start.elapsed() < Duration::from_secs(8) => {
+                    std::thread::sleep(Duration::from_millis(50))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(());
+                }
+            }
+        }
+        let output = child.wait_with_output().map_err(|_| ())?;
+        if !output.status.success() {
+            return Err(());
+        }
+        let value: serde_json::Value = serde_json::from_slice(&output.stdout).map_err(|_| ())?;
+        Ok(serde_json::json!({
+            "library":value["library"].as_bool().ok_or(())?,
+            "running":value["running"].as_u64()
+        }))
+    })
+    .await
+    .map_err(|_| ())?
+}
+
 #[test]
 fn rejects_missing_empty_or_wrong_kind() {
     use std::fs;
