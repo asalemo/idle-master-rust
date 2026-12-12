@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'La lecture des badges vérifie la session Rust auprès de Steam sans lancer de jeu.',
+  legacyHint: 'La lecture des badges utilise la session C# sans la copier ni lancer de jeu.',
   verifying: 'Vérification des compteurs…',
   confirmed: 'Compteurs confirmés',
   deferred: 'Vérifications différées',

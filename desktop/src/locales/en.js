@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'Reading badges validates the saved Rust session with Steam without starting a game.',
+  legacyHint: 'Reading badges uses the C# session without copying it or starting a game.',
   verifying: 'Checking counters…',
   confirmed: 'Counters confirmed',
   deferred: 'Checks deferred',

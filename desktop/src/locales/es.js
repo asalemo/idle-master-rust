@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'Al leer las insignias, Steam valida la sesión guardada en Rust sin iniciar juegos.',
+  legacyHint: 'La lectura usa la sesión de C# sin copiarla ni iniciar juegos.',
   verifying: 'Verificando contadores…',
   confirmed: 'Contadores confirmados',
   deferred: 'Comprobaciones pendientes',

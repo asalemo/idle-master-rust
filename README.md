@@ -1,12 +1,14 @@
-# Idle Master Rust 2.0.0-rc.1
+# Idle Master Rust 2.0.0-rc.2
 
-[Download RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
+[Published releases](https://github.com/asalemo/idle-master-rust/releases) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
 ## Try the release candidate
 
-1. On the [release page](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
+Check the suggested sign-in method and choose **Read badges**. Idle Master automatically checks up to 24 non-private games with unclear counts against their individual badges. **Diagnostics** shows the result and lets you run a full check.
+
+1. On the [release page](https://github.com/asalemo/idle-master-rust/releases), choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
 2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#english).
 3. Choose **Try without an account**. Set **3 min**, then choose **Simulate** to watch the offline rotation. The eight covers in simulation are original illustrations for fictional games. Reset the delay to **2 h** before normal use.
 4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
@@ -89,6 +91,8 @@ Open the project folder containing Cargo.toml and .vscode. Use PowerShell 7 (pws
 From the repository root, use the following commands on Windows.
 
 ```powershell
+# Show local source availability without opening a vault or contacting Steam
+cargo run --locked -- session-status
 # Validate the existing Idle Master Windows session without copying it to disk
 cargo run --locked -- check-steam --desktop
 # Read all pages and print totals only
@@ -103,13 +107,15 @@ cargo run --locked -- forget
 
 By default the CLI uses its own saved session or prompts for a masked steamLoginSecure value. Use `--prompt` to replace an expired session manually. Never share this secret or put it in arguments. The CLI does not collect passwords or open a browser. The desktop option reads only the existing manual session of Idle Master Extended, not the Steam client or a browser.
 
-Only `--remember` writes a session, after Steam confirms the account and returns the first badge page. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Only legacy desktop reuse requires Windows.
+Only `--remember` writes a session, after the requested checks succeed. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Only legacy desktop reuse requires Windows.
+
+`session-status` reports file presence on Windows. A value of `true` does not prove that Steam will accept the session. A value of `null` means the source was not probed or could not be checked. On macOS and Linux the desktop remembers whether a saved session worked previously without unlocking the system vault at startup. A missing or rejected session never triggers a silent retry with a different source.
 
 Output lists AppID, remaining drops and game title. Foil badges and confirmed zero counts are omitted. A question mark means an unknown count, excluded from the total. The parser requests English pages and checks the signed-in Steam ID. A changed page format can cause a failed check.
 
 ### Diagnose unknown counts
 
-Run `cargo run --locked -- diagnose` for a read-only comparison. Missing, empty or unrecognized list counters stay unknown until a non-private individual badge confirms a number. The diagnostic applies only to that scan. A new queue run uses a fresh list and skips unresolved entries.
+The `badges` and `queue` commands check up to 24 missing, empty or unrecognized counters after the privacy check. Requests are spaced out. The desktop rechecks only selected games with missing counts when you start a pass. Confirmed zeroes leave the queue. An unreadable badge remains unknown and is excluded from the total. Run `cargo run --locked -- diagnose` for a full read-only comparison, including deferred checks. Use `--desktop` for the Windows C# source.
 
 ## One game
 

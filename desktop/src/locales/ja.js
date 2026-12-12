@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'バッジの読み込み時に、保存済みの Rust セッションを Steam で検証します。ゲームは起動しません。',
+  legacyHint: 'C# のセッションをコピーせずにバッジを読み込みます。ゲームは起動しません。',
   verifying: '残り枚数を確認中…',
   confirmed: '確認済みの件数',
   deferred: '保留中の確認',

@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'Beim Lesen der Abzeichen prüft Steam die gespeicherte Rust-Sitzung. Kein Spiel wird gestartet.',
+  legacyHint: 'Die Abzeichen werden mit der C#-Sitzung gelesen. Sie wird nicht kopiert und kein Spiel startet.',
   verifying: 'Zähler werden geprüft…',
   confirmed: 'Bestätigte Zähler',
   deferred: 'Zurückgestellte Prüfungen',

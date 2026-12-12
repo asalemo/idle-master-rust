@@ -1,4 +1,6 @@
 export default {
+  savedHint: '배지를 읽을 때 Steam에서 저장된 Rust 세션을 확인합니다. 게임은 실행되지 않습니다.',
+  legacyHint: 'C# 세션을 복사하지 않고 배지를 읽습니다. 게임은 실행되지 않습니다.',
   verifying: '남은 카드 수 확인 중…',
   confirmed: '확인된 항목',
   deferred: '보류된 확인',

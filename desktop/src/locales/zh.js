@@ -1,4 +1,6 @@
 export default {
+  savedHint: '读取徽章时会向 Steam 验证已保存的 Rust 会话，不会启动游戏。',
+  legacyHint: '读取徽章时会使用 C# 会话，不会复制会话或启动游戏。',
   verifying: '正在核对掉落数量…',
   confirmed: '已确认的计数',
   deferred: '延后检查',

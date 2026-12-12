@@ -66,6 +66,7 @@ try {
       unregisterCallback: () => {},
       invoke: async (cmd, args) => {
         if (cmd === 'check_files') return window.missing || []
+        if (cmd === 'session_sources') return JSON.parse(sessionStorage.sources || '{}')
         if (cmd === 'check_update') {
           window.checked = (window.checked || 0) + 1
           if (window.failCheck) throw new Error('test failure')
@@ -228,6 +229,38 @@ try {
   await button('Essayer sans compte').waitFor()
   await capture('welcome')
   const fr = texts.fr
+  await page.evaluate(() => (localStorage.preferences = JSON.stringify({ artwork: false })))
+  for (const [rust, desktop, expected] of [
+    [false, true, 'desktop'],
+    [true, true, 'rust'],
+    [false, false, 'qr'],
+  ]) {
+    await page.evaluate((data) => (sessionStorage.sources = JSON.stringify(data)), { rust, desktop })
+    await page.reload()
+    await page.waitForFunction((v) => document.querySelector('.method select')?.value === v, expected)
+    assert.equal(await page.evaluate(() => window.lastSource), undefined)
+    if (expected === 'desktop') {
+      await click(fr.read)
+      await shelf.first().waitFor()
+      assert.deepEqual(await page.evaluate(() => [window.lastSource, window.saved, window.hasToken]), [
+        'desktop', false, false,
+      ])
+      await changeSession.click()
+      await source.selectOption('rust')
+      await page.evaluate(() => (window.nextError = 'expired'))
+      await click(fr.read)
+      await page.getByRole('alert').getByText(fr.expired).waitFor()
+      assert.equal(await page.evaluate(() => window.lastSource), 'rust')
+      assert.equal(await shelf.count(), 0)
+      await click(fr.qr)
+      assert.equal(await source.inputValue(), 'qr')
+    }
+  }
+  await page.evaluate(() => {
+    sessionStorage.removeItem('sources')
+    localStorage.removeItem('preferences')
+  })
+  await page.reload()
   await click(fr.settings)
   const auto = page.getByLabel(fr.autoUpdates, { exact: true })
   assert.equal(await auto.isChecked(), false)
@@ -412,6 +445,7 @@ try {
   await click('Oublier la session')
   await click('Oublier la session')
   assert.equal(await page.evaluate(() => window.forgotten), 'rust')
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.preferences).preferSaved), false)
   assert.equal(await page.getByRole('checkbox').isChecked(), false)
   await click('Se connecter à Steam')
   await page.getByRole('heading', { name: 'Validez sur votre téléphone' }).waitFor()
@@ -453,6 +487,8 @@ try {
   await resumeSetting.check()
   await page.getByLabel('Afficher les pochettes Steam').uncheck()
   await page.reload()
+  await page.waitForFunction(() => document.querySelector('.method select')?.value === 'rust')
+  assert.equal(await page.evaluate(() => window.lastSource), undefined)
   external.length = 0
   await source.selectOption('rust')
   await click('Lire les badges')
@@ -495,7 +531,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'autoUpdates', 'language', 'minutes', 'pause', 'saveDemo', 'saveSteam', 'sort'],
+    ['artwork', 'autoUpdates', 'language', 'minutes', 'pause', 'preferSaved', 'saveDemo', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')

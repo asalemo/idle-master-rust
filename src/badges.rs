@@ -243,17 +243,9 @@ fn individual(body: &str) -> Result<(Option<u32>, &'static str)> {
     }
     Ok((None, reason))
 }
-pub fn scan(
-    check_only: bool,
-    source: crate::auth::Source,
-    remember: bool,
-) -> Result<(Web, BTreeMap<u32, Badge>, u32)> {
-    scan_with(check_only, crate::auth::obtain(source)?, remember)
-}
 pub fn scan_with(
     check_only: bool,
     value: zeroize::Zeroizing<String>,
-    remember: bool,
 ) -> Result<(Web, BTreeMap<u32, Badge>, u32)> {
     let (id, cookie) = session(&value)?;
     let client = Client::builder()
@@ -268,10 +260,6 @@ pub fn scan_with(
         .build()
         .map_err(|_| "Cannot initialize HTTPS")?;
     let mut page = read(&client, id, &cookie, 1)?;
-    if remember {
-        crate::auth::save(&value)?;
-        println!("Session saved for this system user.");
-    }
     drop(value);
     println!("Steam Community authenticated. First badge page readable.");
 
@@ -299,11 +287,20 @@ pub fn fetch(
     remember: bool,
     summary: bool,
 ) -> Result<()> {
-    let (web, mut items, index) = scan(check_only, source, remember)?;
+    let value = crate::auth::obtain(source)?;
+    let pending = remember.then(|| value.clone());
+    let (web, mut items, index) = scan_with(check_only, value)?;
+    if !check_only {
+        crate::queue::verify_summary(&web, &mut items)?;
+    }
+    if let Some(value) = pending {
+        let _lock = crate::guard::exclusive()?;
+        crate::auth::save(&value)?;
+        println!("Session saved for this system user.");
+    }
     if check_only {
         return Ok(());
     }
-    crate::queue::verify_summary(&web, &mut items)?;
     let mut total = 0u64;
     let mut unknown = 0;
     let mut eligible = 0;

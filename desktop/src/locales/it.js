@@ -1,4 +1,6 @@
 export default {
+  savedHint: 'Steam verifica la sessione Rust salvata durante la lettura delle medaglie. Nessun gioco viene avviato.',
+  legacyHint: 'La lettura delle medaglie usa la sessione C# senza copiarla né avviare giochi.',
   verifying: 'Verifica dei contatori…',
   confirmed: 'Contatori confermati',
   deferred: 'Verifiche rinviate',

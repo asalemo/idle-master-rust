@@ -1,6 +1,6 @@
-# Idle Master Rust 2.0.0-rc.1
+# Idle Master Rust 2.0.0-rc.2
 
-[Télécharger la RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1) · [Guide en français](GUIDE.md#français) · [Notes de version](RELEASE.md#français) · [English](README.md)
+[Versions publiées](https://github.com/asalemo/idle-master-rust/releases) · [Guide en français](GUIDE.md#français) · [Notes de version](RELEASE.md#français) · [English](README.md)
 
 Idle Master Rust affiche les jeux Steam pour lesquels le badge indique encore des cartes à récupérer. Choisissez une pochette pour consulter le compteur et préparer la file. Pendant le passage, la barre du bas affiche le jeu actif, la durée sans changement et le nombre de cartes estimé. **Diagnostics** explique les interruptions.
 
@@ -12,9 +12,11 @@ Idle Master Rust affiche les jeux Steam pour lesquels le badge indique encore de
 | macOS sur Apple Silicon | DMG | tar.gz |
 | Ubuntu 24.04 x64 | DEB | tar.gz |
 
-Téléchargez un seul paquet dans les fichiers de la [RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1). Le fichier `SHA256SUMS.txt` permet de vérifier l’intégrité du téléchargement. L’éditeur de cette version de test n’a pas de signature vérifiée. Le paquet macOS n’est pas notarié. Respectez les avertissements de votre système.
+Téléchargez un seul paquet dans les [versions publiées](https://github.com/asalemo/idle-master-rust/releases). Le fichier `SHA256SUMS.txt` permet de vérifier l’intégrité du téléchargement. L’éditeur de cette version de test n’a pas de signature vérifiée. Le paquet macOS n’est pas notarié. Respectez les avertissements de votre système.
 
 ## Essayer en trois minutes
+
+Vérifiez la source proposée puis cliquez sur **Lire les badges**. Sous Windows, la session C# peut être utilisée sans être copiée. L’application consulte automatiquement jusqu’à 24 badges individuels lorsque leur compteur manque dans la liste. **Diagnostics** affiche le bilan et permet de demander une vérification complète.
 
 1. Choisissez **Français** puis **Essayer sans compte**. Ce mode utilise huit jeux fictifs, sans accès à Steam.
 2. Sélectionnez **3 min**, puis **Simuler**. Le jeu Solar Drift reste à quatre cartes avant de céder la place à Skyline Valley. Vérifiez le délai dans **Diagnostics**.

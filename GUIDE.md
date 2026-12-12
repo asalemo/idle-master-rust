@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-rc.1
+# Idle Master Rust 2.0.0-rc.2
 
 [Français](#français) · [English](#english)
 
@@ -6,7 +6,7 @@
 
 ### Installation
 
-Sur la [page de la RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choisissez un seul paquet adapté à votre système. Comparez son empreinte au fichier `SHA256SUMS.txt` avec `Get-FileHash` sous Windows, `shasum -a 256` sous macOS ou `sha256sum` sous Linux. Cette version de test n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
+Sur la [page des versions](https://github.com/asalemo/idle-master-rust/releases), choisissez un seul paquet adapté à votre système. Comparez son empreinte au fichier `SHA256SUMS.txt` avec `Get-FileHash` sous Windows, `shasum -a 256` sous macOS ou `sha256sum` sous Linux. Cette version de test n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
 
 **Installation classique**
 
@@ -46,6 +46,13 @@ Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant** hors s
 - Lire les badges ne lance aucun jeu. Sur le badge Steam du jeu choisi, relevez les cartes restant à obtenir. Comparez au chiffre de la fiche. Choisissez **Sélectionner ce jeu seul**, vérifiez qu’il reste un seul jeu sélectionné, puis **Démarrer**. L’activité peut être visible dans Steam et compter comme du temps de jeu. **Arrêter** termine le passage. Une requête déjà partie peut prendre jusqu’à 20 secondes.
 - Une baisse du compteur est une estimation. Vérifiez la réception dans l’inventaire Steam. Un délai de 3 minutes teste la rotation, sans prédire les gains. Steam décide de l’attribution des cartes.
 
+### Sessions et compteurs
+
+1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage.
+2. Steam vérifie la session choisie à la lecture. Si elle est absente ou refusée, sélectionnez une autre source, le QR code ou la saisie manuelle. L’application ne change jamais de source en cas d’erreur. Le bouton **Arrêter** interrompt la lecture.
+3. Après la liste, la barre de progression indique les contrôles individuels. L’application espace les requêtes et vérifie automatiquement jusqu’à 24 compteurs incomplets de jeux non privés. Dans **Diagnostics**, consultez les compteurs confirmés, ceux encore inconnus et les vérifications différées. **Vérifier les compteurs** effectue une passe complète.
+4. Seuls les nombres confirmés entrent dans le total. Un zéro écarte le jeu. Un compteur illisible reste inconnu. Au démarrage, seuls les compteurs manquants de la sélection sont revérifiés avant la mise en file.
+
 ### Confidentialité, reprise et erreurs
 
 **Mémoriser sur cet appareil** est facultatif. Sans cette option, changer de session ou fermer l’application efface la session temporaire. Avec cette option, la session validée est protégée par le système. **Réglages → Oublier la session** demande confirmation puis supprime la session Rust et sa file locale. Cela ne révoque pas la session chez Steam. Les diagnostics sont en mémoire et ne contiennent aucun secret. Les préférences sont locales.
@@ -60,7 +67,7 @@ Si un autre jeu est détecté, la pause automatique peut suspendre le passage. L
 
 ### Installation
 
-On the [RC1 page](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choose one package for your system. Compare its hash with `SHA256SUMS.txt` using `Get-FileHash` on Windows, `shasum -a 256` on macOS or `sha256sum` on Linux. This release candidate has no verified publisher signature. Follow your system’s security policy.
+On the [releases page](https://github.com/asalemo/idle-master-rust/releases), choose one package for your system. Compare its hash with `SHA256SUMS.txt` using `Get-FileHash` on Windows, `shasum -a 256` on macOS or `sha256sum` on Linux. This release candidate has no verified publisher signature. Follow your system’s security policy.
 
 **Install the application**
 
@@ -99,6 +106,12 @@ Use **Settings → Updates → Check now** outside simulation. Automatic checks 
 - **Manual entry** — use only your own Steam Community session value in the masked field, then **Read badges**. Never share that value, a QR or a password. **Saved session** uses the Rust vault. The C# source is optional on Windows.
 - Reading badges starts no game. Compare the selected game's remaining drops with its Steam badge. Choose **Select only this game**, verify that exactly one game is selected and choose **Start**. Activity can be visible on Steam and affect playtime. **Stop** ends the pass. A pending request can take up to 20 seconds to finish.
 - Decreases are estimates. Check inventory for actual deliveries. Three minutes tests rotation. Steam decides when to award cards.
+
+### Saved sessions and counters
+
+Windows suggests the saved Rust session if the file exists, or **C# 1.12** if only that file exists. The C# source is read-only. On macOS and Linux a preference remembers previous use of a saved session without unlocking the vault at startup. Check the source, then choose **Read badges** to validate it with Steam. If it is missing or rejected, choose another source, QR code or manual entry. No other source is tried automatically.
+
+After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks up to 24 non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
 
 ### Privacy, recovery and errors
 

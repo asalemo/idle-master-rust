@@ -17,6 +17,7 @@ for (const path of ['desktop/src/App.svelte', 'GUIDE.md', 'README.md', 'README.f
   assert.ok(read(path).includes(version), path)
 }
 assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.1' })
+assert.deepEqual(packageVersions('2.0.0-rc.2'), { msi: '2.0.62', deb: '2.0.0~rc.2' })
 assert.deepEqual(packageVersions('2.0.0-beta.2'), { msi: '2.0.32', deb: '2.0.0~beta.2' })
 const stages = [
   '2.0.0-alpha.1',
@@ -24,6 +25,7 @@ const stages = [
   '2.0.0-beta.1',
   '2.0.0-beta.2',
   '2.0.0-rc.1',
+  '2.0.0-rc.2',
   '2.0.0',
   '2.0.1-alpha.1',
   '2.0.1',

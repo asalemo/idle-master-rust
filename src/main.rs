@@ -2,6 +2,7 @@ mod activity;
 mod auth;
 mod guard;
 mod recovery;
+mod session_sources;
 use auth::Source;
 mod badges;
 mod game;
@@ -10,7 +11,7 @@ mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli simulate | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli simulate | session-status | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -97,6 +98,10 @@ fn parse(args: &[&str]) -> Result<Command> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["session-status"] {
+        println!("{}", session_sources::status());
+        return Ok(());
+    }
     if args == ["__bench"] {
         return badges::benchmark();
     }

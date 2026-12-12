@@ -1,16 +1,16 @@
-# Idle Master Rust 2.0.0-rc.1
+# Idle Master Rust 2.0.0-rc.2
 
-[English guide](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.1/GUIDE.md#english) · [Guide français](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.1/GUIDE.md#français)
+[English guide](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.2/GUIDE.md#english) · [Guide français](https://github.com/asalemo/idle-master-rust/blob/v2.0.0-rc.2/GUIDE.md#français)
 
 | Platform | Installer | Portable |
 | --- | --- | --- |
-| Windows x64 | `IdleMaster-2.0.0-rc.1-win32-x64.msi` | `IdleMaster-2.0.0-rc.1-win32-x64.zip` |
-| macOS Apple Silicon | `IdleMaster-2.0.0-rc.1-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.1-darwin-arm64.tar.gz` |
-| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.1-linux-x64.deb` | `IdleMaster-2.0.0-rc.1-linux-x64.tar.gz` |
+| Windows x64 | `IdleMaster-2.0.0-rc.2-win32-x64.msi` | `IdleMaster-2.0.0-rc.2-win32-x64.zip` |
+| macOS Apple Silicon | `IdleMaster-2.0.0-rc.2-darwin-arm64.dmg` | `IdleMaster-2.0.0-rc.2-darwin-arm64.tar.gz` |
+| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-rc.2-linux-x64.deb` | `IdleMaster-2.0.0-rc.2-linux-x64.tar.gz` |
 
 ## English
 
-This first release candidate includes the Rust engine, desktop library and command line tool. It runs independently of the C# application. Choose one package above, check its hash against `SHA256SUMS.txt` and follow the included guide. Windows requires WebView2.
+This release candidate checks up to 24 unclear badge counts automatically and shows the results in Diagnostics. It suggests a saved sign-in source without opening the vault at startup. On Windows you can use the existing C# session in read-only mode. Choose one package above, check its hash against `SHA256SUMS.txt` and follow the included guide. Windows requires WebView2.
 
 - Explore the library in ten languages, search across pages and choose a single game or a queue.
 - Use Steam Guard QR sign-in or manual entry. Saving the session and restoring a queue are separate choices.
@@ -21,7 +21,7 @@ This first release candidate includes the Rust engine, desktop library and comma
 
 ## Français
 
-Cette première version candidate comprend le moteur Rust, la bibliothèque et l’outil en ligne de commande. Elle fonctionne sans l’application C#. Choisissez un seul paquet dans le tableau, vérifiez son empreinte avec `SHA256SUMS.txt` puis suivez le guide inclus. Windows nécessite WebView2.
+Cette version vérifie automatiquement jusqu’à 24 compteurs incomplets et affiche le bilan dans Diagnostics. Elle propose une source de connexion sans ouvrir le coffre au démarrage. Sous Windows, la session C# reste accessible en lecture seule. Choisissez un seul paquet dans le tableau, vérifiez son empreinte avec `SHA256SUMS.txt` puis suivez le guide inclus. Windows nécessite WebView2.
 
 - Parcourez les jeux en dix langues et choisissez un seul jeu ou une file.
 - Connectez-vous par QR code Steam Guard ou saisie manuelle. La mémorisation de la session et la reprise de la file sont indépendantes.

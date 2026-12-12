@@ -1,6 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod preflight;
 mod qr;
+#[path = "../../../src/session_sources.rs"]
+mod session_sources;
 mod updates;
 use serde_json::Value;
 use std::io::Write;
@@ -20,6 +22,12 @@ struct Session {
     pipe: Option<ChildStdin>,
 }
 type Control = Mutex<Session>;
+
+#[tauri::command]
+fn session_sources(window: WebviewWindow) -> Result<Value, String> {
+    qr::main_only(&window)?;
+    Ok(session_sources::status())
+}
 
 #[tauri::command]
 fn stop(window: WebviewWindow, state: State<'_, Control>) {
@@ -235,6 +243,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             execute,
             preflight::check_files,
+            session_sources,
             updates::check_update,
             updates::open_releases,
             updates::install_update,

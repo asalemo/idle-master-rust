@@ -303,8 +303,10 @@ fn first_badge_mismatch_does_not_invalidate_the_library() {
 pub fn retrying(seconds: u64) {
     event(json!({"type":"retry","seconds":seconds}));
 }
-pub fn report_error(error: &str) {
-    let code = if error == "Saved Rust session unavailable." {
+fn error_code(error: &str) -> &'static str {
+    if error == "Saved Rust session unavailable."
+        || error.starts_with("Idle Master desktop session unavailable")
+    {
         "noSession"
     } else if error.contains("recovery") {
         "recoveryFailed"
@@ -312,6 +314,10 @@ pub fn report_error(error: &str) {
         "lock"
     } else if error.contains("rate limit") {
         "slow"
+    } else if error.contains("denied privacy access")
+        || error.contains("did not confirm the signed-in account")
+    {
+        "expired"
     } else if error.contains("privacy") {
         "privacy"
     } else if error.contains("keyring") || error.contains("storage") {
@@ -322,11 +328,43 @@ pub fn report_error(error: &str) {
         "expired"
     } else {
         "failed"
-    };
+    }
+}
+
+#[test]
+fn session_error_does_not_hide_the_cause() {
+    assert_eq!(
+        error_code("Idle Master desktop session unavailable. Use --prompt."),
+        "noSession"
+    );
+    assert_eq!(error_code("Saved Rust session unavailable."), "noSession");
+    assert_eq!(error_code("Windows session storage failed."), "vault");
+    assert_eq!(
+        error_code("Steam Community did not confirm the signed-in account"),
+        "expired"
+    );
+    assert_eq!(
+        error_code("Steam denied privacy access. Renew the Steam Community session."),
+        "expired"
+    );
+    assert_eq!(
+        error_code("Steam privacy rate limit reached. Try later."),
+        "slow"
+    );
+    assert_eq!(error_code(PRIVACY), "privacy");
+    assert_eq!(error_code("Transient network failure"), "failed");
+}
+
+pub fn report_error(error: &str) {
+    let code = error_code(error);
     let message = if error.contains("engine") {
         "Moteur déjà actif ou verrou indisponible."
-    } else if error == "Saved Rust session unavailable." {
+    } else if code == "noSession" {
         "Aucune session mémorisée. Choisissez QR code Steam ou Saisie manuelle."
+    } else if code == "expired" {
+        "Session refusée par Steam. Reconnectez-vous par QR code ou saisie manuelle."
+    } else if code == "slow" {
+        "Steam limite les requêtes. Réessayez plus tard."
     } else if error.contains("keyring") || error.contains("storage") {
         "Coffre système indisponible. Déverrouillez-le ou utilisez une session temporaire."
     } else if error.contains("privacy") {
@@ -335,8 +373,6 @@ pub fn report_error(error: &str) {
         "Steam suit encore le jeu précédent. La file a été arrêtée."
     } else if error.contains("worker") {
         "Processus Steam interrompu. Vérifiez le compte actif dans Steam."
-    } else if error.contains("rate limit") {
-        "Steam limite les requêtes. Réessayez plus tard."
     } else if error == "Stopped" {
         return;
     } else {
@@ -363,9 +399,11 @@ pub fn start_with(
     mode: Mode,
 ) -> Result<()> {
     // Do not replace a saved session until the requested preview succeeds.
-    let _lock = live.then(crate::guard::exclusive).transpose()?;
+    let _lock = (live || remember)
+        .then(crate::guard::exclusive)
+        .transpose()?;
     let pending = remember.then(|| value.clone());
-    let (web, mut items, _) = badges::scan_with(false, value, false)?;
+    let (web, mut items, _) = badges::scan_with(false, value)?;
     let private = privacy(&web)?;
     // At Start, recheck only the user's selection, including games recovered by Diagnostics.
     let selection = ORDER
@@ -415,6 +453,12 @@ pub fn start_with(
     }
     let running = active.as_ref().map(|a| a.len());
     println!("Other active games: {running:?}. Already running candidates skipped: {excluded}.");
+    if STOP.load(Ordering::Relaxed) {
+        return Err("Stopped");
+    }
+    if let Some(value) = pending {
+        crate::auth::save(&value)?;
+    }
     if UI.load(Ordering::Relaxed) {
         if let Some((ids, _)) = ORDER.get() {
             selected(&mut queue, ids);
@@ -437,14 +481,6 @@ pub fn start_with(
         queue.hidden,
         queue.unknown
     );
-    if !live && !diagnose {
-        if let Some(value) = pending
-            && !STOP.load(Ordering::Relaxed)
-        {
-            crate::auth::save(&value)?;
-        }
-        return Ok(());
-    }
     if !live {
         return Ok(());
     }

@@ -24,6 +24,13 @@ pub fn obtain(source: Source) -> Result<Zeroizing<String>> {
     if source == Source::Desktop {
         return Err("Idle Master desktop session unavailable. Use --prompt.");
     }
+    if source == Source::Auto && !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        return Err(if cfg!(windows) {
+            "Saved Rust session unavailable. Select --desktop for C# or --prompt in a terminal."
+        } else {
+            "Saved Rust session unavailable. Use --prompt in a terminal."
+        });
+    }
     rpassword::prompt_password("Steam Community steamLoginSecure (hidden): ")
         .map(Zeroizing::new)
         .map_err(|_| "Interactive terminal required")
@@ -119,11 +126,7 @@ mod vault {
         "Windows session storage failed. Check your Windows account or use --prompt.";
     fn path(desktop: bool) -> Result<PathBuf> {
         let base = std::env::var_os("LOCALAPPDATA").ok_or(FAILURE)?;
-        Ok(PathBuf::from(base).join(if desktop {
-            "IdleMasterExtended/steam-session.bin"
-        } else {
-            "IdleMasterRust/session.bin"
-        }))
+        Ok(PathBuf::from(base).join(crate::session_sources::relative_path(desktop)))
     }
 
     fn transform(data: &[u8], encrypt: bool) -> Result<Zeroizing<Vec<u8>>> {

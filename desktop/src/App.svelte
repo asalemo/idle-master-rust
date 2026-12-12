@@ -32,7 +32,20 @@
   import Mark from './Mark.svelte'
   import sky from './art/sky.webp'
   import { languages, texts } from './i18n.js'
-  const windows = navigator.userAgent.includes('Windows')
+  let windows = navigator.userAgent.includes('Windows')
+  let preferSaved = false,
+    sourceChosen = false
+  async function suggestSource() {
+    try {
+      const hints = await invoke('session_sources')
+      if (hints.desktop === true) windows = true
+      if (sourceChosen || job || plan || session !== 'qr' || remember) return
+      if (hints.rust === true || (hints.rust == null && preferSaved)) session = 'rust'
+      else if (hints.rust === false && hints.desktop === true) session = 'desktop'
+    } catch {
+      // A failed hint must leave all explicit sign-in methods available.
+    }
+  }
   let checking = true,
     missing = []
   async function checkFiles(manual = false) {
@@ -48,6 +61,7 @@
   }
   onMount(() => {
     void checkFiles()
+    void suggestSource()
   })
   $: unavailable = checking || missing.length > 0
   let saveDemo = false,
@@ -109,6 +123,7 @@
     autoUpdates = saved.autoUpdates === true
     saveDemo = saved.saveDemo === true
     saveSteam = saved.saveSteam === true
+    preferSaved = saved.preferSaved === true
     language = Object.hasOwn(languages, saved.language)
       ? saved.language
       : Object.hasOwn(languages, navigator.language.slice(0, 2))
@@ -124,7 +139,7 @@
     try {
       localStorage.setItem(
         'preferences',
-        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork, autoUpdates }),
+        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork, autoUpdates, preferSaved }),
       )
     } catch {}
   }
@@ -250,6 +265,7 @@
   }
   function choose(source) {
     if (job) return
+    sourceChosen = true
     resetSession()
     session = source
   }
@@ -301,6 +317,7 @@
         recovery: null,
       })
       saveSteam = false
+      preferSaved = false
       resetSession()
       session = 'qr'
     } catch {
@@ -550,6 +567,7 @@
   }
   async function run(action) {
     if (job || unavailable) return
+    sourceChosen = true
     const selection = [selected.map((g) => g.id), pause]
     const recovery =
       enabled && action !== 'diagnose' ? (restored && action === 'run' ? 'resume' : 'save') : null
@@ -605,10 +623,11 @@
         autoChecked = true
         void checkUpdates()
       }
-      if ((session === 'new' || session === 'qr') && !stopping) {
+      if ((session === 'new' || session === 'qr') && !stopping && plan && !fault) {
         session = remember ? 'rust' : 'memory'
         remember = false
       }
+      if (!stopping && !fault && plan && session === 'rust') preferSaved = true
       if (stopping && (session === 'new' || session === 'qr')) {
         plan = null
         games = []
@@ -618,6 +637,7 @@
       log(stopping ? t.stopped : t.done)
     } catch (error) {
       offer = []
+      if (session === 'rust' && ['expired', 'noSession'].includes(errorCode)) preferSaved = false
       if (session === 'qr' || session === 'new') {
         games = []
         plan = null
@@ -770,7 +790,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0-rc.1</span>
+      <span>Idle Master · 2.0.0-rc.2</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -861,6 +881,10 @@
             <small>{t.secret}</small>
           {:else if session === 'qr'}
             <small>{t.qrStart}</small>
+          {:else if session === 'desktop'}
+            <small>{t.legacyHint}</small>
+          {:else if session === 'rust'}
+            <small>{t.savedHint}</small>
           {:else}<small>{demo ? t.demoHint : t.safe}</small>{/if}
           {#if ['qr', 'new'].includes(session)}
             <label class="remember"><input type="checkbox" bind:checked={remember} />{t.remember}</label
@@ -868,7 +892,7 @@
           {/if}
           {#if fault}<div role="alert" class="warning"><CircleAlert />{fault}</div>{/if}
           {#if history[0]?.message === t.cancel && !fault}<p role="status">{t.cancel}</p>{/if}
-          {#if errorCode === 'noSession'}
+          {#if ['noSession', 'expired', 'vault'].includes(errorCode) && ['rust', 'desktop'].includes(session)}
             <button class="primary" on:click={() => choose('qr')}><QrCode />{t.qr}</button>
           {:else}
             <button

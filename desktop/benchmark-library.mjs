@@ -33,6 +33,7 @@ async function measure(dir) {
         unregisterCallback: () => {},
         invoke: async (cmd, args) => {
           if (cmd === 'check_files') return []
+          if (cmd === 'session_sources') return {}
           if (cmd === 'clear_memory') return
           if (cmd === 'stop') return window.finish()
           if (cmd !== 'execute') throw Error('Unexpected request')
