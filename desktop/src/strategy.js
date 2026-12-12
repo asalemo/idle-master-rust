@@ -30,6 +30,22 @@ export function deferred(row, count, now = epoch()) {
   return !!row && row[2] >= 2 && count === row[3] && now >= row[4] && now - row[4] < DAY
 }
 
+// Keep the vault order and intersect it with the freshly checked, public games.
+// Never fill a gap with another game from the library.
+export function resumeSelection(ids, games, postponed) {
+  if (!ids.length) return []
+  const byId = new Map(games.map((game) => [game.id, game]))
+  const pending = []
+  for (const id of ids) {
+    const game = byId.get(id)
+    if (game?.count > 0 && !postponed.has(id)) {
+      pending.push(game)
+      byId.delete(id)
+    }
+  }
+  return pending
+}
+
 export function forPlan(cache, plan, live, now = epoch()) {
   const prior = cache.scope === plan.scope ? cleanCache(cache, now).history : {}
   const history = {}

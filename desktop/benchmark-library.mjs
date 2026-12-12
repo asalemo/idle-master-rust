@@ -1,14 +1,11 @@
 // Compare the same synthetic session between builds. No network traffic or user profile.
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './test-browser.mjs'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 
 const builds = process.argv.slice(2)
-const browser = await chromium.launch({
-  channel: process.env.BROWSER_CHANNEL || 'msedge',
-  headless: true,
-})
+const browser = await launchTestBrowser()
 const names = builds.length ? builds : ['dist']
 const stats = names.map(() => [])
 async function measure(dir) {

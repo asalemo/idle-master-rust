@@ -25,7 +25,7 @@ assert.ok(samples.length <= 242)
 assert.equal(etaSeconds(samples, 5), 300)
 console.log('History retention, active-time estimates and idle windows passed')
 
-import { cleanCache, forPlan, policyFor, summary, learn, deferred } from './src/strategy.js'
+import { cleanCache, forPlan, policyFor, summary, learn, deferred, resumeSelection } from './src/strategy.js'
 
 const timestamps = { '2026-12-06': 50, '2026-12-07': 2, '2026-12-12': 3, '2026-12-13': 5 }
 assert.deepEqual(summary(timestamps, today), { today: 3, week: 5 })
@@ -52,4 +52,9 @@ for(const [action,enabled,automatic] of [['run',true,false],['diagnose',true,fal
   assert.deepEqual(policyFor(action, 'balanced', cache, enabled, automatic).counters, {})
 }
 assert.deepEqual(policyFor('preview','quiet',cache,true,false).counters, {1:[4,now]})
+const library = [3, 0, null, 2, 1, 8].map((count, i) => ({ id: i + 1, count }))
+const savedOrder = [5, 2, 4, 3, 1, 10, 5]
+assert.deepEqual(resumeSelection(savedOrder, library, new Set([4])).map(g => g.id), [5, 1])
+assert.deepEqual(resumeSelection(savedOrder, library, new Set([5, 4, 1])), [])
+assert.deepEqual(resumeSelection([], library, new Set()), [])
 console.log('Scoped cache, cooldown, profile inputs and calendar boundaries passed')

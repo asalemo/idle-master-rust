@@ -1,15 +1,12 @@
 // Generate native application icons from the same vector as the desktop header.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './test-browser.mjs'
 
 const mark = readFileSync(new URL('./src/Mark.svelte', import.meta.url), 'utf8')
 const vector = mark.match(/<svg [^>]+>([\s\S]+?)<\/svg>/)[1]
 const sizes = [16, 32, 48, 64, 128, 256, 512, 1024]
 const images = new Map()
-const browser = await chromium.launch({
-  headless: true,
-  channel: process.env.BROWSER_CHANNEL || 'msedge',
-})
+const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
   for (const size of sizes) {

@@ -33,7 +33,7 @@
   import Mark from './Mark.svelte'
   import { languages, texts } from './i18n.js'
   import { daySeries, recordSample, etaSeconds } from './progress.js'
-  import { profiles, summary, forPlan, cleanCache, epoch, learn, deferred, policyFor } from './strategy.js'
+  import { profiles, summary, forPlan, cleanCache, epoch, learn, deferred, policyFor, resumeSelection } from './strategy.js'
   let profile = 'balanced', cacheEnabled = false, autoResume = false, cache = cleanCache(null)
   let resumeIn = 0, interrupted = false, resumeTimer, calendar = epoch()
   let gameLimit = 0, clock = '', playMinutes = null, boosterQuery = '', boosterLimit = 50
@@ -57,8 +57,7 @@
     resumeIn = 0
   }
   function canResume() {
-    return !interrupted && !job && !fault && !unavailable && autoResume && enabled &&
-      offer.length > 0 && offer.every((id) => !postponed.has(id) && games.some((g) => g.id === id && g.count > 0))
+    return !interrupted && !job && !fault && !unavailable && autoResume && enabled && resumable.length > 0
   }
   async function onOpen() {
     await Promise.all([checkFiles(), suggestSource()])
@@ -350,6 +349,7 @@
     )
   }
   $: postponed = new Set(games.filter((g) => deferred(cache.history[g.id], g.count, calendar)).map((g) => g.id))
+  $: resumable = resumeSelection(offer, games, postponed)
   $: omitted = new Set([...postponed, ...excluded])
   $: scores = Object.fromEntries(Object.entries(cache.history).map(([id, [seconds, earned, stalls]]) =>
     [id, { rate: seconds ? earned * 3600 / seconds : 0, stalled: stalls > 0 }]))
@@ -448,7 +448,7 @@
     if (collection) collection.scrollTop = 0
   }
   function only(id) {
-    retryGame(id)
+    if (postponed.has(id)) retryGame(id)
     excluded = new Set(games.filter((g) => g.id !== id).map((g) => g.id))
   }
   function focusLive() {
@@ -508,20 +508,14 @@
     }
   }
   function restoreQueue() {
-    if (job || !enabled || !offer.length) return
-    const byId = new Map(games.map((g) => [g.id, g]))
-    const pending = offer.map((id) => byId.get(id)).filter((g) => g && g.count > 0)
-    if (!pending.length || pending.some((g) => postponed.has(g.id))) {
-      log(t.recoveryFailed, true)
-      return
-    }
-    games = pending
+    if (job || !enabled || fault || !resumable.length) return
+    games = resumable
     filter = 'all'
     query = ''
     pageIndex = 0
     excluded = new Set()
     pin = null
-    focused = pending[0].id
+    focused = games[0].id
     offer = []
     restored = true
     view = 'queue'
@@ -1309,7 +1303,7 @@
     {@render warning()}
     {#if resumeIn > 0}
       <div class="warning resume" role="status">
-        <Clock3 /><span>{t.autoResume} · {offer.length} · {resumeIn} {t.second}</span>
+        <Clock3 /><span>{t.autoResume} · {resumable.length} · {resumeIn} {t.second}</span>
         <button on:click={cancelResume}>{t.cancelAction}</button>
       </div>
     {/if}
@@ -1531,10 +1525,10 @@
               >
             {/if}
           </div>
-          {#if !job && !restored && ((enabled && offer.length && !fault) || filter !== 'all' || query || excluded.size)}
+          {#if !job && !restored && ((enabled && resumable.length && !fault) || filter !== 'all' || query || excluded.size)}
             <div class="tools">
-              {#if enabled && offer.length && !fault}<button class="primary" on:click={restoreQueue}
-                  >{t.offer} · {offer.length}</button
+              {#if enabled && resumable.length && !fault}<button class="primary" on:click={restoreQueue}
+                  >{t.offer} · {resumable.length}</button
                 >{/if}
               {#if filter !== 'all' || query}<button
                   disabled={!visible.length}

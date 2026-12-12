@@ -9,7 +9,8 @@ try {
     if ($LASTEXITCODE) {throw 'Svelte checks failed'}
     npm run build
     if ($LASTEXITCODE) {throw 'Dashboard build failed'}
-    cargo build --manifest-path src-tauri/Cargo.toml --locked -j 4
+    $buildJobs = if ($env:CARGO_BUILD_JOBS) { $env:CARGO_BUILD_JOBS } else { 4 }
+    cargo build --manifest-path src-tauri/Cargo.toml --locked -j $buildJobs
     if ($LASTEXITCODE) {throw 'Tauri build failed'}
     $output=Join-Path $PSScriptRoot 'target/debug'
     Copy-Item -LiteralPath 'src-tauri/target/debug/idle-master-desktop.exe' -Destination $output -Force

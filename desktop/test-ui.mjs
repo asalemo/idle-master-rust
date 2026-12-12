@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './test-browser.mjs'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -42,10 +42,7 @@ async function rotationEvents(binary) {
     if (child.exitCode === null && child.signalCode === null) child.kill()
   }
 }
-const browser = await chromium.launch({
-  headless: true,
-  channel: process.env.BROWSER_CHANNEL || 'msedge',
-})
+const browser = await launchTestBrowser()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 try {
   const page = await browser.newPage({ locale: 'fr-FR', viewport: { width: 1200, height: 820 } })
@@ -752,6 +749,9 @@ try {
   await profile.selectOption('balanced')
   await tab(fr.library)
   await page.locator('select:has(option[value="few"])').selectOption('few')
+  await cover('Solar Drift')
+  await click(fr.only)
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.badgeCache).history[101][2]),1)
   await click(fr.start)
   await button(fr.retryNow).waitFor()
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.badgeCache).history[101][2]),2)
@@ -766,7 +766,36 @@ try {
   await button(fr.start).waitFor()
   assert.equal(await page.locator('.resume').count(),0)
   assert.equal(await page.evaluate(() => window.lastRecovery),'save')
-  await page.evaluate(() => {delete sessionStorage.noQueue})
+  // A deferred game must not stop another saved game from resuming. Never fill
+  // the queue with unrelated library games when every saved game is deferred.
+  await page.evaluate(() => {
+    delete sessionStorage.noQueue
+    const now = Math.floor(Date.now() / 1000)
+    localStorage.preferences = JSON.stringify({...JSON.parse(localStorage.preferences), cacheEnabled:true})
+    localStorage.badgeCache = JSON.stringify({
+      scope:'a'.repeat(64), counters:{101:[4,now]},
+      history:{110:[360,0,2,9,now], 101:[360,0,2,4,now]},
+    })
+  })
+  await page.reload()
+  await button(fr.retryNow).waitFor()
+  assert.deepEqual(await page.evaluate(() => window.policy.counters), {})
+  assert.equal(await page.locator('.resume').count(),0)
+  assert.equal(await page.getByRole('button', {name:/Restaurer la file/}).count(),0)
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.badgeCache)
+    delete data.history[101]
+    localStorage.badgeCache = JSON.stringify(data)
+  })
+  await page.reload()
+  await page.locator('.resume').waitFor()
+  await button(fr.offer + ' · 1').waitFor()
+  await page.locator('.resume button').click()
+  await click(fr.offer + ' · 1')
+  assert.equal(await page.locator('tbody tr').count(),1)
+  assert.match(await page.locator('tbody tr').first().textContent(), /Solar Drift/)
+  assert.equal(await page.evaluate(() => window.lastRecovery),'save')
+  await page.evaluate(() => localStorage.removeItem('badgeCache'))
   await page.reload()
   await page.locator('.resume button').click()
   assert.equal(await page.locator('.resume').count(),0)
