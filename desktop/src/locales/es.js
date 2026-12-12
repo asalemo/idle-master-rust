@@ -1,4 +1,10 @@
 export default {
+  savePending: "Espera a que termine la lectura de insignias para que se guarde la sesión.",
+  sessionStored: "Sesión de Steam guardada en este dispositivo.",
+  sessionRestored: "Steam aceptó la sesión guardada.",
+  autoConnect: "Leer mis insignias al iniciar",
+  useSaved: "Usar la sesión guardada",
+  foundHint: "Sesión guardada en este dispositivo. Al leer las insignias se comprueba la sesión con Steam sin iniciar ningún juego.",
   profile: "Perfil de rotación",
   balanced: "Equilibrado",
   quiet: "Tranquilo",

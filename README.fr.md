@@ -34,7 +34,9 @@ Vérifiez la source proposée puis cliquez sur **Lire les badges**. Sous Windows
 3. Choisissez deux jeux et **3 min** pour tester la rotation, puis revenez au profil **Équilibré** pour une utilisation normale. Le délai initial et la poursuite avec avertissement en présence d’autres jeux s’appliquent aux nouveaux profils. Les préférences précédentes sont conservées.
 4. Comparez le compteur au badge. Seul l’inventaire Steam confirme la réception d’une carte. Les délais et l’obtention des cartes dépendent de Steam.
 
-La mémorisation de la session et la sauvegarde de la file sont facultatives et indépendantes. Les jeux privés sont écartés. Vous pouvez désactiver les pochettes Steam avant la connexion. La recherche automatique de mises à jour est désactivée par défaut.
+Avec **Session mémorisée**, cochez **Lire mes badges à l’ouverture** pour retrouver la bibliothèque au prochain lancement. Cette option ne lance aucun jeu. La reprise de la file se règle séparément. Lors d’une première connexion, attendez la confirmation de mémorisation dans **Diagnostics**.
+
+Les jeux privés sont écartés. Vous pouvez désactiver les pochettes Steam avant la connexion. La recherche automatique de mises à jour est désactivée par défaut.
 
 ## Origine
 

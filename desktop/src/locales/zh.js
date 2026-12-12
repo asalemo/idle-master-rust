@@ -1,4 +1,10 @@
 export default {
+  savePending: "请等待徽章读取完成，届时会保存会话。",
+  sessionStored: "Steam 会话已保存在此设备上。",
+  sessionRestored: "Steam 已接受保存的会话。",
+  autoConnect: "启动时读取我的徽章",
+  useSaved: "使用已保存的会话",
+  foundHint: "此设备上已保存会话。读取徽章时会向 Steam 验证会话，不会启动游戏。",
   profile: "轮换模式",
   balanced: "均衡",
   quiet: "舒缓",

@@ -1,4 +1,10 @@
 export default {
+  savePending: "Attendi la fine della lettura delle medaglie per salvare la sessione.",
+  sessionStored: "Sessione di Steam salvata su questo dispositivo.",
+  sessionRestored: "Steam ha accettato la sessione salvata.",
+  autoConnect: "Leggi le medaglie all’avvio",
+  useSaved: "Usa la sessione salvata",
+  foundHint: "Sessione salvata su questo dispositivo. La lettura delle medaglie la verifica con Steam senza avviare giochi.",
   profile: "Profilo di rotazione",
   balanced: "Bilanciato",
   quiet: "Tranquillo",

@@ -77,7 +77,8 @@ Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tes
 1. Choose **Steam QR code** or **Manual entry**. A `sessionid` alone cannot authenticate a Steam account. Manual mode accepts your own Steam Community `steamLoginSecure` value locally. Never share it or enter a Steam password in this field.
 2. Leave **Remember on this device** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
 3. In manual mode use **Read badges**. For QR sign-in select **Sign in to Steam** and follow the steps below. Both paths validate the Steam Community session and preview the queue. **Check counters** checks unresolved badges individually. **Saved session** uses the Rust vault. **C# 1.12** is an optional read-only source on Windows only.
-4. **Start** starts real Steam activity. **Stop** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the app closes the engine control pipe.
+4. To reopen the library automatically, enable **Read my badges on startup** with **Saved session**. This option only reads badges. Resuming a saved queue is a separate choice. When saving a new session, wait for **Diagnostics** to confirm the save.
+5. **Start** starts real Steam activity. **Stop** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the app closes the engine control pipe.
 
 ### Steam Guard QR sign-in (experimental)
 

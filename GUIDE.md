@@ -71,14 +71,16 @@ Choisissez **Diagnostics** sur l’écran de connexion. L’application contrôl
 
 ### Sessions et compteurs
 
-1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage sauf si vous demandez la reprise automatique.
+1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage sauf si vous activez la lecture des badges ou la reprise de la file à l’ouverture.
 2. Steam vérifie la session choisie à la lecture. Si elle est absente ou refusée, sélectionnez une autre source, le QR code ou la saisie manuelle. L’application ne change jamais de source en cas d’erreur. Le bouton **Arrêter** interrompt la lecture.
 3. Après la liste, la barre de progression indique les contrôles individuels. L’application espace les requêtes et vérifie automatiquement jusqu’à 24 compteurs incomplets de jeux non privés. Dans **Diagnostics**, consultez les compteurs confirmés, ceux encore inconnus et les vérifications différées. **Vérifier les compteurs** effectue une passe complète.
 4. Seuls les nombres confirmés entrent dans le total. Un zéro écarte le jeu. Un compteur illisible reste inconnu. Au démarrage, seuls les compteurs manquants de la sélection sont revérifiés avant la mise en file.
 
 ### Confidentialité, reprise et erreurs
 
-**Mémoriser sur cet appareil** est facultatif. Sans cette option, changer de session ou fermer l’application efface la session temporaire. Avec cette option, la session validée est protégée par le système. **Réglages → Oublier la session** demande confirmation puis supprime la session Rust et sa file locale. Cela ne révoque pas la session chez Steam. Les diagnostics sont en mémoire et ne contiennent aucun secret. Les préférences sont locales.
+Pour ouvrir directement la bibliothèque, choisissez **Session mémorisée**, cochez **Lire mes badges à l’ouverture** puis cliquez sur **Lire les badges**. Cette option se trouve aussi dans **Réglages** et ne lance aucun jeu. La reprise automatique de la file inclut déjà cette lecture. Si vous avez collé un `sessionid` seul, **Utiliser la session mémorisée** efface la saisie et vérifie la session Rust disponible. Si Steam la refuse, reconnectez-vous par QR code.
+
+**Mémoriser sur cet appareil** est facultatif. Pour une nouvelle connexion, attendez la fin de la lecture et vérifiez dans **Diagnostics** que la session a été mémorisée. Au prochain accès, **Session mémorisée acceptée par Steam** confirme sa réutilisation. Sans cette option, changer de session ou fermer l’application efface la session temporaire. Avec cette option, la session validée est protégée par le système. **Réglages → Oublier la session** demande confirmation puis supprime la session Rust et sa file locale. Cela ne révoque pas la session chez Steam. Les diagnostics sont en mémoire et ne contiennent aucun secret. Les préférences sont locales.
 
 **Conserver la file en cas d’interruption** est désactivé par défaut et nécessite une session mémorisée. Activez cette option, démarrez, sautez un jeu, puis arrêtez pendant le second. Relisez la liste dans le même mode. **Restaurer la file** charge la sélection pour vérification. En mode manuel, **Reprendre** démarre le passage. Les compteurs de temps et les statistiques redémarrent à zéro.
 
@@ -146,7 +148,11 @@ Choose **Diagnostics** on the sign-in screen. It checks the bundled files, reada
 
 ### Saved sessions and counters
 
-Windows suggests the saved Rust session if the file exists, or **C# 1.12** if only that file exists. The C# source is read-only. On macOS and Linux a preference remembers previous use of a saved session without unlocking the vault at startup unless you opt into automatic recovery. Check the source, then choose **Read badges** to validate it with Steam. If it is missing or rejected, choose another source, QR code or manual entry. No other source is tried automatically.
+Windows suggests the saved Rust session if the file exists, or **C# 1.12** if only that file exists. The C# source is read-only. On macOS and Linux a preference remembers previous use of a saved session without unlocking the vault at startup unless you opt into reading badges or resuming a queue on startup. Check the source, then choose **Read badges** to validate it with Steam. If it is missing or rejected, choose another source, QR code or manual entry. No other source is tried automatically.
+
+To open the library directly next time, choose **Saved session**, enable **Read my badges on startup**, then click **Read badges**. This option is also available in **Settings**. It starts no games. Automatic queue recovery already includes this check. If you entered only a `sessionid`, **Use saved session** clears the field and verifies the available Rust session. If Steam rejects it, sign in again using the QR code.
+
+When you choose **Remember on this device**, wait for the badge scan to finish. **Diagnostics** confirms when the session is saved and when Steam accepts it on a later visit.
 
 After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks up to 24 non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
 

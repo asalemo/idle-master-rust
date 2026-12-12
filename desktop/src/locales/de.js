@@ -1,4 +1,10 @@
 export default {
+  savePending: "Warte, bis die Abzeichen geladen sind. Dann wird die Sitzung gespeichert.",
+  sessionStored: "Steam-Sitzung auf diesem Gerät gespeichert.",
+  sessionRestored: "Steam hat die gespeicherte Sitzung akzeptiert.",
+  autoConnect: "Abzeichen beim Öffnen laden",
+  useSaved: "Gespeicherte Sitzung verwenden",
+  foundHint: "Sitzung auf diesem Gerät gespeichert. Beim Laden der Abzeichen wird sie von Steam geprüft, ohne ein Spiel zu starten.",
   profile: "Wechselprofil",
   balanced: "Ausgewogen",
   quiet: "Ruhig",

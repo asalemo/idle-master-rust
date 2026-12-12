@@ -1,4 +1,10 @@
 export default {
+  savePending: "세션을 저장하려면 배지를 모두 불러올 때까지 기다리세요.",
+  sessionStored: "이 기기에 Steam 세션을 저장했습니다.",
+  sessionRestored: "Steam에서 저장된 세션을 승인했습니다.",
+  autoConnect: "시작할 때 내 배지 불러오기",
+  useSaved: "저장된 세션 사용",
+  foundHint: "이 기기에 세션이 저장되어 있습니다. 배지를 불러오면 게임을 실행하지 않고 Steam에서 세션을 확인합니다.",
   profile: "순환 프로필",
   balanced: "균형",
   quiet: "여유",

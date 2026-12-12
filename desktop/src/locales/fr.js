@@ -1,4 +1,10 @@
 export default {
+  savePending: "Attendez la fin de la lecture pour que la session soit mémorisée.",
+  sessionStored: "Session Steam mémorisée sur cet appareil.",
+  sessionRestored: "Session mémorisée acceptée par Steam.",
+  autoConnect: "Lire mes badges à l’ouverture",
+  useSaved: "Utiliser la session mémorisée",
+  foundHint: "Session mémorisée sur cet appareil. « Lire les badges » la vérifie auprès de Steam sans lancer de jeu.",
   profile: "Profil de rotation",
   balanced: "Équilibré",
   quiet: "Tranquille",

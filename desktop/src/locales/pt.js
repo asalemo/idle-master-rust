@@ -1,4 +1,10 @@
 export default {
+  savePending: "Aguarde a leitura das insígnias terminar para que a sessão seja salva.",
+  sessionStored: "Sessão do Steam salva neste dispositivo.",
+  sessionRestored: "O Steam aceitou a sessão salva.",
+  autoConnect: "Ler minhas insígnias ao iniciar",
+  useSaved: "Usar sessão salva",
+  foundHint: "Sessão salva neste dispositivo. A leitura das insígnias verifica a sessão no Steam sem iniciar jogos.",
   profile: "Perfil de rotação",
   balanced: "Equilibrado",
   quiet: "Tranquilo",

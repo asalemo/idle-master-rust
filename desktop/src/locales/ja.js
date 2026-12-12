@@ -1,4 +1,10 @@
 export default {
+  savePending: "セッションが保存されるまで、バッジの読み込みが終わるのをお待ちください。",
+  sessionStored: "Steam セッションをこの端末に保存しました。",
+  sessionRestored: "保存済みのセッションが Steam で承認されました。",
+  autoConnect: "起動時にバッジを読み込む",
+  useSaved: "保存済みのセッションを使う",
+  foundHint: "この端末にセッションが保存されています。バッジの読み込み時に Steam でセッションを確認します。ゲームは起動しません。",
   profile: "ローテーション設定",
   balanced: "バランス",
   quiet: "ゆったり",

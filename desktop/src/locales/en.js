@@ -1,4 +1,10 @@
 export default {
+  savePending: "Wait for the badge scan to finish so your session can be saved.",
+  sessionStored: "Steam session saved on this device.",
+  sessionRestored: "Steam accepted the saved session.",
+  autoConnect: "Read my badges on startup",
+  useSaved: "Use saved session",
+  foundHint: "Session saved on this device. “Read badges” checks it with Steam without starting a game.",
   profile: "Rotation profile",
   balanced: "Balanced",
   quiet: "Quiet",

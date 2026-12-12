@@ -126,6 +126,10 @@ try {
         window.notification = args.notification
         window.hasToken = !!args.token
         const send = (e) => args.events.onmessage(e)
+        if (sessionStorage.startError) {
+          window.nextError = sessionStorage.startError
+          sessionStorage.removeItem('startError')
+        }
         if (window.nextError) {
           send({ type: 'error', code: window.nextError })
           delete window.nextError
@@ -320,6 +324,50 @@ try {
       assert.equal(await source.inputValue(), 'qr')
     }
   }
+  await page.evaluate(() => {
+    sessionStorage.sources = JSON.stringify({rust:true, desktop:true})
+    localStorage.preferences = JSON.stringify({artwork:false, language:'fr'})
+  })
+  await page.reload()
+  await page.waitForFunction(() => document.querySelector('.method select')?.value === 'rust')
+  assert.equal(await page.evaluate(() => window.lastSource), undefined)
+  const autoConnect = page.getByLabel(fr.autoConnect, {exact:true})
+  await fits(780,580)
+  await capture('saved-session')
+  await autoConnect.check()
+  await page.reload()
+  await shelf.first().waitFor()
+  assert.deepEqual(await page.evaluate(() => [window.lastSource, window.lastRecovery, window.hasToken, !!window.emit]), ['rust',null,false,false])
+  assert.equal(await page.locator('.resume').count(),0)
+  await changeSession.click()
+  await source.selectOption('new')
+  await page.getByLabel('steamLoginSecure').fill('0123456789abcdef01234567')
+  await page.getByRole('alert').getByText(fr.sessionIdOnly).waitFor()
+  assert.ok(await button(fr.read).isDisabled())
+  await capture('manual-saved')
+  await click(fr.useSaved)
+  await shelf.first().waitFor()
+  await tab('Diagnostics')
+  await page.getByRole('log').getByText(fr.sessionRestored).waitFor()
+  assert.deepEqual(await page.evaluate(() => [window.lastSource,window.hasToken,window.saved,!!window.emit]), ['rust',false,false,false])
+  await page.evaluate(() => {
+    sessionStorage.sources = JSON.stringify({rust:false, desktop:true})
+    localStorage.preferences = JSON.stringify({artwork:false, language:'fr', autoConnect:true, preferSaved:true})
+  })
+  await page.reload()
+  await page.waitForFunction(() => document.querySelector('.method select')?.value === 'desktop')
+  assert.equal(await page.evaluate(() => window.lastSource), undefined)
+  await page.evaluate(() => {
+    sessionStorage.sources = JSON.stringify({rust:null, desktop:null})
+    sessionStorage.startError = 'expired'
+    localStorage.preferences = JSON.stringify({artwork:false, language:'fr', autoConnect:true, preferSaved:true})
+  })
+  await page.reload()
+  await page.getByRole('alert').getByText(fr.expired).waitFor()
+  assert.deepEqual(await page.evaluate(() => [window.lastSource,JSON.parse(localStorage.preferences).autoConnect,!!window.emit]), ['rust',false,false])
+  await button(fr.qr).waitFor()
+  await fits(1200,820)
+  console.log('Saved sign-in, read-only startup, manual recovery and expired session checks passed')
   await page.evaluate(() => {
     sessionStorage.removeItem('sources')
     localStorage.preferences = JSON.stringify({ artwork: false })
@@ -586,6 +634,8 @@ try {
     await click('Se connecter à Steam')
     await click('Utiliser cette connexion')
     await shelf.first().waitFor()
+    await tab('Diagnostics')
+    assert.equal(await page.getByRole('log').getByText(fr.sessionStored).count(), remember ? 1 : 0)
     await click('Réglages')
     assert.equal(await source.inputValue(), remember ? 'rust' : 'memory')
     assert.deepEqual(await page.evaluate(() => [window.lastSource, window.saved, window.hasToken]), [
@@ -675,7 +725,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'autoResume', 'autoUpdates', 'cacheEnabled', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'profile', 'saveSteam', 'sort'],
+    ['artwork', 'autoConnect', 'autoResume', 'autoUpdates', 'cacheEnabled', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'profile', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')

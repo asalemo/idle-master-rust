@@ -62,7 +62,8 @@
   async function onOpen() {
     await Promise.all([checkFiles(), suggestSource()])
     await tick()
-    if (interrupted || !autoResume || !enabled || unavailable || sourceChosen || job || view !== 'library') return
+    if (interrupted || unavailable || sourceChosen || job || view !== 'library') return
+    if (session !== 'rust' || !(autoConnect || (autoResume && enabled))) return
     await run('preview', true)
     await tick()
     if (!canResume()) return
@@ -125,6 +126,7 @@
     }
   }
   let windows = navigator.userAgent.includes('Windows')
+  let autoConnect = false, savedAvailable = false
   let preferSaved = false,
     sourceChosen = false
   async function suggestSource() {
@@ -132,7 +134,8 @@
       const hints = await invoke('session_sources')
       if (hints.desktop === true) windows = true
       if (sourceChosen || job || plan || session !== 'qr' || remember) return
-      if (hints.rust === true || (hints.rust == null && preferSaved)) session = 'rust'
+      savedAvailable = hints.rust === true || (hints.rust == null && preferSaved)
+      if (savedAvailable) session = 'rust'
       else if (hints.rust === false && hints.desktop === true) session = 'desktop'
     } catch {
       // A failed hint must leave all explicit sign-in methods available.
@@ -229,6 +232,7 @@
     inventoryCheck = saved.inventoryCheck !== false
     notify = saved.notify === true
     keepDays = saved.keepDays === true
+    autoConnect = saved.autoConnect === true
     autoResume = saved.autoResume === true && saveSteam
     cacheEnabled = saved.cacheEnabled === true
     language = Object.hasOwn(languages, saved.language)
@@ -252,7 +256,7 @@
       localStorage.setItem(
         'preferences',
         JSON.stringify({ language, minutes, pause, sort, saveSteam, artwork,
-          autoUpdates, preferSaved, inventoryCheck, notify, keepDays, profile, autoResume, cacheEnabled }),
+          autoUpdates, preferSaved, inventoryCheck, notify, keepDays, profile, autoConnect, autoResume, cacheEnabled }),
       )
     } catch {}
   }
@@ -438,8 +442,15 @@
     if (job) return
     sourceChosen = true
     autoResume = false
+    autoConnect = false
     resetSession()
     session = source
+  }
+  async function useSaved() {
+    if (job || !savedAvailable || unavailable) return
+    choose('rust')
+    await tick()
+    await run('preview')
   }
   function clearFilters() {
     filter = 'all'
@@ -491,6 +502,8 @@
       })
       saveSteam = false
       preferSaved = false
+      savedAvailable = false
+      autoConnect = false
       keepDays = false
       days = {}
       autoResume = false
@@ -889,11 +902,18 @@
         autoChecked = true
         void checkUpdates()
       }
+      if (action === 'preview' && !stopping && plan && !fault) {
+        if (remember && (session === 'new' || session === 'qr')) log(t.sessionStored)
+        else if (session === 'rust') log(t.sessionRestored)
+      }
       if ((session === 'new' || session === 'qr') && !stopping && plan && !fault) {
         session = remember ? 'rust' : 'memory'
         remember = false
       }
-      if (!stopping && !fault && plan && session === 'rust') preferSaved = true
+      if (!stopping && !fault && plan && session === 'rust') {
+        preferSaved = true
+        savedAvailable = true
+      }
       if (stopping && (session === 'new' || session === 'qr')) {
         plan = null
         games = []
@@ -903,7 +923,12 @@
       log(stopping ? t.stopped : t.done)
     } catch (error) {
       offer = []
-      if (session === 'rust' && ['expired', 'noSession'].includes(errorCode)) preferSaved = false
+      if (session === 'rust' && ['expired', 'noSession'].includes(errorCode)) {
+        preferSaved = false
+        savedAvailable = false
+        autoConnect = false
+        autoResume = false
+      }
       if (session === 'qr' || session === 'new') {
         games = []
         plan = null
@@ -1070,6 +1095,12 @@
       /></label
     >
     {#if canRecover}
+      {#if savedAvailable && !autoResume}
+        <label class="setting">
+          <span>{t.autoConnect}<small>{t.savedHint}</small></span>
+          <input type="checkbox" class="switch" aria-label={t.autoConnect} disabled={!!job} bind:checked={autoConnect} />
+        </label>
+      {/if}
       <label class="setting"
         ><span>{t.checkpoint}<small>{t.checkpointInfo}</small></span><input
           aria-label={t.checkpoint}
@@ -1196,6 +1227,7 @@
           {:else}
             <progress aria-label={scanTitle} max={scan?.pages || 1} value={scan?.index}></progress>
             {#if scan}<p role="status">{scan.index} / {scan.pages}</p>{/if}
+            {#if remember && (session === 'new' || session === 'qr')}<small>{t.savePending}</small>{/if}
           {/if}
           <button class="quiet" disabled={stopping} on:click={stop}
             >{stopping ? t.stopping : t.stop}</button
@@ -1222,7 +1254,10 @@
           {:else if session === 'desktop'}
             <small>{t.legacyHint}</small>
           {:else if session === 'rust'}
-            <small>{t.savedHint}</small>
+            <small>{savedAvailable ? t.foundHint : t.savedHint}</small>
+            {#if savedAvailable && !autoResume}
+              <label class="remember"><input type="checkbox" bind:checked={autoConnect} />{t.autoConnect}</label>
+            {/if}
           {:else}<small>{t.safe}</small>{/if}
           {#if ['qr', 'new'].includes(session)}
             <label class="remember"><input type="checkbox" bind:checked={remember} />{t.remember}</label
@@ -1243,6 +1278,9 @@
           {/if}
           <div class="loginLinks">
             {#if session === 'new'}
+              {#if entryError && savedAvailable}
+                <button class="quiet" disabled={unavailable} on:click={useSaved}>{t.useSaved}</button>
+              {/if}
               <button class="quiet" on:click={() => choose('qr')}><QrCode />{t.qr}</button>
             {/if}
             <button class="quiet" disabled={inspecting} on:click={diagnoseLocal}><MonitorCheck />{t.diag}</button>
