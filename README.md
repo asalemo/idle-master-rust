@@ -1,35 +1,35 @@
-# Idle Master Rust 2.0.0-rc.5
+# Idle Master Rust
 
-[Published releases](https://github.com/asalemo/idle-master-rust/releases) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Offline guide](GUIDE.md#english) · [Français](README.fr.md) · [Build from source](#build-and-verify)
 
-Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
+**Find Steam games with card drops left and run them one at a time.** Idle Master reads your badges, skips private games and moves on when a counter stalls. It works independently of the C# edition on Windows, macOS and Linux. Steam decides when cards drop.
 
-## Test builds
+[![Idle Master Rust · Steam library](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/preview.png)](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4)
 
-Download the **IdleMaster-release** artifact from a successful [test/rc5 workflow](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Sign in to GitHub to download artifacts. They expire after 14 days. The branch does not publish releases.
+[Watch the 25-second walkthrough](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4) · French captions, simulated library, no audio.
 
-In **Settings → Rotation profile**, choose Balanced (initially 60 min), Quiet (2 h), Large library (initially 30 min with yield sorting) or a fixed delay. Existing delays stay fixed. Diagnostics distinguishes Steam playtime from local process activity. Two passes without drops defer a game for 24 hours. Retry it at any time.
+## Try it on one game
 
-See [rotation and statistics](GUIDE.md#rotation-and-statistics) for adaptive limits, inventory totals, possible boosters, optional preview caching and automatic queue recovery. Linux x64 users can also test the AppImage.
+1. **Install.** Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. Portable archives and a Linux AppImage are also available. Check the SHA-256 sum and follow the [platform guide](GUIDE.md#english).
+2. **Connect.** Open Steam on this computer. Use the Steam Guard QR code or a saved session, then read the badges. You can browse without starting a game. Saving your session is optional.
+3. **Choose.** Search by name or AppID, select a cover, then **Select only this game**. Check the selection before clicking **Start**. Use **Stop** to end the pass.
+4. **Check the result.** A badge going from 5 to 3 suggests two drops. Check **Statistics** and the Steam inventory for new cards from that game. A smaller counter alone cannot confirm receipt.
 
-## Try the release candidate
+## What each screen does
 
-Start with Steam Guard QR sign-in or a saved session. One game runs at a time. Existing Steam games are skipped and the queue continues with a warning when other games are active. New profiles use one hour without a counter change. Existing settings are preserved. See [local checks and background games](GUIDE.md#diagnostics-without-signing-in).
+| Screen | What to look for |
+| --- | --- |
+| Library | Filter installed or uninstalled games. Search covers across every page. |
+| Queue | Review the order, move a game to the front or skip the current one. Other running games trigger a warning by default. |
+| Statistics | Compare badge decreases with new inventory cards. Optional history keeps daily totals for 30 days. |
+| Diagnostics | Check files before signing in. During a pass, see why a title was skipped, stalled or has an unknown count. |
+| Settings | Choose a language, rotation delay and whether to load badges or resume a saved queue at startup. |
 
-Browse the library as soon as the first privacy check finishes. You can search while counters are checked. **Start** becomes available when the final selection is ready. Diagnostics separates known sale badges from unreadable game counters.
+**When a counter stalls**, Balanced starts at one hour. Quiet waits two hours. Large library starts at 30 minutes. Use a fixed three minutes for the [two-game test](GUIDE.md#verify-cards-and-rotation). A decrease resets the timer. Changing the delay affects the queue, not Steam’s drop rate.
 
-The [inventory and rotation test](GUIDE.md#verify-cards-and-rotation) compares a badge decrease with new matching cards in your Steam inventory. An incomplete inventory leaves the decrease unconfirmed. Use the tray button to keep a pass running in the background. Login startup, notifications and 30-day history are optional.
+## Current test build
 
-Check the suggested sign-in method and choose **Read badges**. Idle Master automatically checks up to 24 non-private games with unclear counts against their individual badges. **Diagnostics** shows the result and lets you run a full check.
-
-1. From the extracted workflow artifact, choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
-2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#english).
-3. Choose **Diagnostics** to check local files, Steam library access, detected activity and rotation without signing in. The CLI equivalent for library access and activity is `idle-master-cli local-check`.
-4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
-
-The desktop supports French, English, German, Italian, Spanish, Portuguese, Simplified Chinese, Japanese, Korean and Russian. Switch languages in Settings. Libraries show up to 100 covers per page. Selection and search include all pages. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. A live account test is still required before a stable release.
-
-**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch. The update client sends no Steam data. This release candidate offers manual downloads only.
+**2.0.0-rc.5** is available as the **IdleMaster-release** artifact of a successful [branch workflow](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). GitHub requires sign-in and retains these builds for 14 days. Windows and Linux builds are unsigned. The macOS build has an ad hoc signature and is not notarized. [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 
 ## Project and credits
 

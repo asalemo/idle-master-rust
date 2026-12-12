@@ -1,8 +1,22 @@
 # Idle Master Rust 2.0.0-rc.5
 
-[Versions publiées](https://github.com/asalemo/idle-master-rust/releases) · [Guide en français](GUIDE.md#français) · [Notes de version](RELEASE.md#français) · [English](README.md)
+[Wiki en français](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [Versions publiées](https://github.com/asalemo/idle-master-rust/releases) · [Guide en français](GUIDE.md#français) · [Notes de version](RELEASE.md#français) · [English](README.md)
 
 Idle Master Rust affiche les jeux Steam pour lesquels le badge indique encore des cartes à récupérer. Choisissez une pochette pour consulter le compteur et préparer la file. Pendant le passage, la barre du bas affiche le jeu actif, la durée sans changement et le nombre de cartes estimé. **Diagnostics** explique les interruptions.
+
+[![Idle Master Rust · Steam library](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/preview.png)](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4)
+
+[Voir la présentation de 25 secondes](https://github.com/asalemo/idle-master-rust/raw/refs/heads/test/rc5/docs/media/idle-master-fr.mp4) · Captures de l’application avec des données simulées, sans son.
+
+## Se repérer dans l’application
+
+| Écran | Utilisation |
+| --- | --- |
+| Bibliothèque | Cherchez un nom ou un AppID, filtrez les jeux non installés et choisissez **Sélectionner ce jeu seul** pour un premier essai. |
+| File de jeux | Vérifiez l’ordre avant de démarrer. **Sauter** passe au titre suivant. **Arrêter** termine le passage. |
+| Statistiques | Comparez les baisses du compteur aux cartes vues dans l’inventaire Steam. |
+| Diagnostics | Vérifiez les fichiers sans connexion et retrouvez le motif d’un changement de jeu. |
+| Réglages | Choisissez la langue, le délai de rotation et les options de reprise. |
 
 ## Choisir un téléchargement
 
