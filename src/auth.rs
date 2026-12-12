@@ -250,6 +250,36 @@ mod vault {
     }
 
     #[test]
+    fn saved_session_survives_a_process_restart() {
+        const CHILD: &str = "IDLE_DPAPI_TEST_READER";
+        const VALUE: &str = "synthetic-only-restart-check";
+        if std::env::var_os(CHILD).is_some() {
+            let result = super::obtain(super::Source::Saved);
+            assert!(result.is_ok_and(|value| value.as_str() == VALUE));
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir
+            .path()
+            .join(crate::session_sources::relative_path(false));
+        save_at(file.clone(), VALUE).unwrap();
+        assert_ne!(fs::read(&file).unwrap(), VALUE.as_bytes());
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "auth::vault::saved_session_survives_a_process_restart",
+            ])
+            .env(CHILD, "1")
+            .env("LOCALAPPDATA", dir.path())
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert!(String::from_utf8_lossy(&out.stdout).contains("1 passed"));
+        forget_at(file.clone()).unwrap();
+        assert!(!file.exists());
+    }
+
+    #[test]
     fn windows_roundtrip_and_integrity() {
         let data = b"synthetic test value";
         let mut encrypted = transform(data, true).unwrap();

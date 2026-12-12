@@ -6,12 +6,13 @@ mod session_sources;
 use auth::Source;
 mod badges;
 mod game;
+mod inventory;
 mod queue;
 mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli simulate | session-status | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli simulate | session-status | inventory-check [--desktop] | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run [--inventory]] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -22,7 +23,7 @@ enum Command {
         remember: bool,
         summary: bool,
     },
-    Queue(Source, bool, u64),
+    Queue(Source, bool, u64, bool),
     Forget,
     Test(u32, Duration),
 }
@@ -33,6 +34,7 @@ fn parse(args: &[&str]) -> Result<Command> {
         ["queue", flags @ ..] => {
             let mut source = Source::Auto;
             let mut live = false;
+            let mut inventory = false;
             let mut minutes = None;
             let mut it = flags.iter();
             while let Some(&flag) = it.next() {
@@ -40,6 +42,7 @@ fn parse(args: &[&str]) -> Result<Command> {
                     "--desktop" if source == Source::Auto => source = Source::Desktop,
                     "--prompt" if source == Source::Auto => source = Source::Prompt,
                     "--run" if !live => live = true,
+                    "--inventory" if !inventory => inventory = true,
                     "--minutes" if minutes.is_none() => {
                         minutes = Some(
                             it.next()
@@ -51,7 +54,15 @@ fn parse(args: &[&str]) -> Result<Command> {
                     _ => return Err(USAGE),
                 }
             }
-            Ok(Command::Queue(source, live, minutes.unwrap_or(120)))
+            if inventory && !live {
+                return Err(USAGE);
+            }
+            Ok(Command::Queue(
+                source,
+                live,
+                minutes.unwrap_or(120),
+                inventory,
+            ))
         }
         ["forget"] => Ok(Command::Forget),
         [
@@ -102,6 +113,17 @@ fn run() -> Result<()> {
         println!("{}", session_sources::status());
         return Ok(());
     }
+    if args.first().is_some_and(|arg| arg == "inventory-check") {
+        let source = match &args[1..] {
+            [] => Source::Saved,
+            [flag] if flag == "--desktop" => Source::Desktop,
+            _ => return Err(USAGE),
+        };
+        let (web, _, _) = badges::scan_with(true, auth::obtain(source)?)?;
+        inventory::read(&web).ok_or("Inventory unavailable or incomplete")?;
+        println!("Complete inventory snapshot validated in memory.");
+        return Ok(());
+    }
     if args == ["__bench"] {
         return badges::benchmark();
     }
@@ -120,6 +142,15 @@ fn run() -> Result<()> {
             .ok()
             .filter(|n| (1..=1440).contains(n))
             .ok_or(USAGE)?;
+        let flags = if flags.first().is_some_and(|v| v == "--inventory") {
+            if action != "run" || source == "demo" {
+                return Err(USAGE);
+            }
+            queue::enable_inventory();
+            &flags[1..]
+        } else {
+            flags
+        };
         let mode = recovery::parse(flags, source, action)?;
         if action == "discard" {
             if source == "demo" {
@@ -182,7 +213,12 @@ fn run() -> Result<()> {
             remember,
             summary,
         } => badges::fetch(check, source, remember, summary)?,
-        Command::Queue(source, live, minutes) => queue::start(source, live, minutes, false)?,
+        Command::Queue(source, live, minutes, inventory) => {
+            if inventory {
+                queue::enable_inventory();
+            }
+            queue::start(source, live, minutes, false)?
+        }
         Command::Forget => {
             let _guard = guard::exclusive()?;
             auth::forget()?;
@@ -251,11 +287,16 @@ fn remember_is_explicit() {
 fn preview_by_default() {
     assert_eq!(
         parse(&["queue", "--desktop"]),
-        Ok(Command::Queue(Source::Desktop, false, 120))
+        Ok(Command::Queue(Source::Desktop, false, 120, false))
     );
     assert_eq!(
         parse(&["queue", "--run", "--minutes", "3"]),
-        Ok(Command::Queue(Source::Auto, true, 3))
+        Ok(Command::Queue(Source::Auto, true, 3, false))
+    );
+    assert!(parse(&["queue", "--inventory"]).is_err());
+    assert_eq!(
+        parse(&["queue", "--inventory", "--run"]),
+        Ok(Command::Queue(Source::Auto, true, 120, true))
     );
     for n in ["0", "1441", "-1", "bad"] {
         assert!(parse(&["queue", "--minutes", n]).is_err());

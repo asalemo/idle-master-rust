@@ -115,6 +115,10 @@ fn recovery_plan(mode: Mode, store: Store, queue: &Plan, live: bool) -> Result<O
 }
 use std::sync::atomic::AtomicBool;
 static UI: AtomicBool = AtomicBool::new(false);
+static INVENTORY: AtomicBool = AtomicBool::new(false);
+pub fn enable_inventory() {
+    INVENTORY.store(true, Ordering::Relaxed);
+}
 static SKIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static ORDER: std::sync::OnceLock<(Vec<u32>, bool)> = std::sync::OnceLock::new();
 pub fn configure() -> Result<()> {
@@ -232,7 +236,7 @@ fn verify_counts(
         }
         if diagnose || count.is_none() {
             event(
-                json!({"type":"diagnosis","id":id,"reason":reason,"detail":detail,"count":count}),
+                json!({"type":"diagnosis","id":id,"name":badge.title,"reason":reason,"detail":detail,"count":count}),
             );
         }
     }
@@ -390,6 +394,16 @@ pub fn start(source: Source, live: bool, minutes: u64, diagnose: bool) -> Result
         Mode::Off,
     )
 }
+fn cards_for_ui(
+    queue: &Plan,
+    items: &BTreeMap<u32, badges::Badge>,
+    installed: Option<&std::collections::BTreeSet<u32>>,
+) -> Vec<serde_json::Value> {
+    queue.games.iter()
+        .map(|(id, count)| json!({"id":id,"installed":installed.map(|set|set.contains(id)),"name":items[id].title,"count":count}))
+        .collect()
+}
+
 pub fn start_with(
     value: zeroize::Zeroizing<String>,
     remember: bool,
@@ -404,7 +418,32 @@ pub fn start_with(
         .transpose()?;
     let pending = remember.then(|| value.clone());
     let (web, mut items, _) = badges::scan_with(false, value)?;
+    let sales = badges::separate_sales(&mut items);
     let private = privacy(&web)?;
+    let installed = UI
+        .load(Ordering::Relaxed)
+        .then(crate::activity::installed)
+        .flatten();
+    // Let the user browse the known games while the worker checks missing counts.
+    // Only the final plan may be selected, restored, or started.
+    if UI.load(Ordering::Relaxed)
+        && !live
+        && !diagnose
+        && !STOP.load(Ordering::Relaxed)
+        && items
+            .iter()
+            .any(|(id, b)| b.remaining.is_none() && !private.contains(id))
+    {
+        let mut partial = plan(items.iter().map(|(&id, b)| (id, b.remaining)), &private);
+        let active = crate::activity::active(&crate::activity::Monitor::default());
+        partial
+            .games
+            .retain(|(id, _)| !active.as_ref().is_some_and(|ids| ids.contains(id)));
+        event(
+            json!({"type":"catalog","games":cards_for_ui(&partial, &items, installed.as_ref()),
+            "unknown":partial.unknown, "private":partial.hidden, "running":active.as_ref().map(|a| a.len())}),
+        );
+    }
     // At Start, recheck only the user's selection, including games recovered by Diagnostics.
     let selection = ORDER
         .get()
@@ -463,14 +502,9 @@ pub fn start_with(
         if let Some((ids, _)) = ORDER.get() {
             selected(&mut queue, ids);
         }
-        let installed = crate::activity::installed();
-        let games: Vec<_> = queue
-            .games
-            .iter()
-            .map(|(id, count)| json!({"id":id,"installed":installed.as_ref().map(|set|set.contains(id)),"name":items[id].title,"count":count}))
-            .collect();
+        let games = cards_for_ui(&queue, &items, installed.as_ref());
         event(
-            json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format,"checked":checked,"resolved":resolved,"deferred":deferred}),
+            json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format,"checked":checked,"resolved":resolved,"deferred":deferred,"sales":sales}),
         );
     }
     let checkpoint = recovery_plan(mode, Store::Saved(web.id), &queue, live)?;
@@ -492,6 +526,12 @@ use std::{sync::atomic::Ordering, time::Instant};
 
 trait Engine {
     type Handle;
+    fn check_inventory(&self) -> bool {
+        false
+    }
+    fn inventory(&self) -> Option<crate::inventory::Snapshot> {
+        None
+    }
     fn prepare(&self) {}
     fn watch_activity(&self) -> bool {
         false
@@ -521,6 +561,12 @@ trait Engine {
 struct Steam<'a>(&'a Web, Instant, crate::activity::Monitor);
 impl Engine for Steam<'_> {
     type Handle = Worker;
+    fn check_inventory(&self) -> bool {
+        INVENTORY.load(Ordering::Relaxed)
+    }
+    fn inventory(&self) -> Option<crate::inventory::Snapshot> {
+        crate::inventory::read(self.0)
+    }
     fn watch_activity(&self) -> bool {
         true
     }
@@ -623,6 +669,9 @@ fn drive_with(
     let mut previous = None;
     let mut active = Duration::ZERO;
     let mut drops = 0u64;
+    let mut verified = 0u64;
+    let mut inventory = None;
+    let mut need_baseline = engine.check_inventory();
     let mut pending = std::collections::VecDeque::from(queue.games);
     let mut paused_stats = None;
     loop {
@@ -655,6 +704,23 @@ fn drive_with(
             continue;
         }
         engine.prepare();
+        if need_baseline {
+            need_baseline = false;
+            inventory = engine.inventory();
+            if !UI.load(Ordering::Relaxed) {
+                println!("Inventory baseline available: {}", inventory.is_some());
+            }
+            event(
+                json!({"type":"inventory","available":inventory.is_some(),"confirmed":0,"added":0}),
+            );
+            if engine.cancelled() {
+                return Ok(());
+            }
+            if engine.conflict(app) || engine.occupied(app) {
+                pending.push_front((app, expected));
+                continue;
+            }
+        }
         let Some(mut cards) = engine.count(app)? else {
             event(json!({"type":"skip","id":app,"reason":"unknown"}));
             println!("AppID {app}: counter unavailable, skipped");
@@ -692,6 +758,8 @@ fn drive_with(
         };
         low = low.min(cards);
         event(json!({"type":"started","id":app,"count":cards,"idle":(start-changed).as_secs()}));
+        let mut unconfirmed = 0;
+        let mut retry_inventory = false;
         loop {
             let elapsed = engine.now().saturating_sub(changed);
             let mut remaining = interval.min(timeout.saturating_sub(elapsed));
@@ -751,6 +819,8 @@ fn drive_with(
                 low = low.min(current);
                 drops += delta;
                 earned += delta;
+                unconfirmed += delta;
+                retry_inventory |= delta > 0;
                 cards = current;
                 changed = now;
             }
@@ -762,8 +832,51 @@ fn drive_with(
                 rate(drops, session)
             );
             event(
-                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
+                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"seconds":session.as_secs(),"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
             );
+            // A final card can reach the inventory just after its badge changes.
+            // In that case make one bounded retry before leaving the game.
+            let attempts = if cards == 0 && retry_inventory { 2 } else { 1 };
+            for attempt in 0..attempts {
+                if unconfirmed == 0 || inventory.is_none() {
+                    break;
+                }
+                if attempt != 0 && !engine.wait(&mut handle, Duration::from_secs(3))? {
+                    return Ok(());
+                }
+                if engine.cancelled() || SKIP.load(Ordering::Relaxed) == app {
+                    break;
+                }
+                let Some(before) = inventory.as_mut() else {
+                    break;
+                };
+                let mut added = 0;
+                if let Some(after) = engine.inventory() {
+                    added = crate::inventory::received(before, &after, app, unconfirmed);
+                    // Remember already seen assets even if traded away and returned.
+                    before.extend(after);
+                    verified += added;
+                    unconfirmed -= added;
+                } else {
+                    inventory = None;
+                }
+                if engine.cancelled() {
+                    return Ok(());
+                }
+                event(
+                    json!({"type":"inventory","id":app,"available":inventory.is_some(),"confirmed":verified,"added":added}),
+                );
+                if !UI.load(Ordering::Relaxed) {
+                    println!(
+                        "New cards seen in inventory: {verified} this pass. Inventory available: {}",
+                        inventory.is_some()
+                    );
+                }
+                if !retry_inventory {
+                    unconfirmed = 0
+                }
+                retry_inventory = false;
+            }
             if cards == 0 {
                 finished += 1;
                 break;
@@ -1044,6 +1157,8 @@ mod tests {
     }
     #[derive(Default)]
     struct Fake {
+        verify_inventory: bool,
+        inventory_reads: Cell<u32>,
         seconds: Cell<u64>,
         running: Rc<Cell<bool>>,
         starts: RefCell<Vec<(u32, u64)>>,
@@ -1054,6 +1169,18 @@ mod tests {
     }
     impl Engine for Fake {
         type Handle = Handle;
+        fn check_inventory(&self) -> bool {
+            self.verify_inventory
+        }
+        fn inventory(&self) -> Option<crate::inventory::Snapshot> {
+            let n = self.inventory_reads.get();
+            self.inventory_reads.set(n + 1);
+            Some(if n == 2 {
+                [(99, 2)].into_iter().collect()
+            } else {
+                Default::default()
+            })
+        }
         fn conflict(&self, _: u32) -> bool {
             self.other_game && self.seconds.get() == 60
         }
@@ -1105,6 +1232,20 @@ mod tests {
             games: ids.iter().map(|&id| (id, 4)).collect(),
             ..Plan::default()
         }
+    }
+    #[test]
+    fn inventory_reads_require_opt_in_and_a_drop_after_the_baseline() {
+        let off = Fake::default();
+        drive(&off, games(&[2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(off.inventory_reads.get(), 0);
+        let on = Fake {
+            verify_inventory: true,
+            ..Fake::default()
+        };
+        drive(&on, games(&[4, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(on.inventory_reads.get(), 3);
+        assert_eq!(on.seconds.get(), 243);
+        assert!(!on.running.get());
     }
     #[test]
     fn handover_and_active_game_exclusion() {

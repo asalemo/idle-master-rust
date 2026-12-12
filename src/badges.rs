@@ -15,6 +15,18 @@ pub struct Badge {
     pub remaining: Option<u32>,
 }
 
+// Public Steam event badge IDs, not playable games. Do not infer this from an
+// empty counter or a translated title: an ordinary game may have either.
+fn sale_badge(id: u32) -> bool {
+    matches!(id, 2_861_690 | 2_861_720) // Summer and Winter Sale 2024
+}
+
+pub fn separate_sales(items: &mut BTreeMap<u32, Badge>) -> usize {
+    let before = items.len();
+    items.retain(|&id, _| !sale_badge(id));
+    before - items.len()
+}
+
 #[derive(Default)]
 struct Page {
     games: BTreeMap<u32, Badge>,
@@ -229,7 +241,7 @@ fn individual(body: &str) -> Result<(Option<u32>, &'static str)> {
         Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap()
     });
     let sel = &*SELECTOR;
-    let mut reason = "missing";
+    let mut reason = "noCounter";
     for el in doc.select(sel) {
         let text = el.text().collect::<String>();
         if let Some(count) = remaining(&text) {
@@ -240,6 +252,12 @@ fn individual(body: &str) -> Result<(Option<u32>, &'static str)> {
         } else {
             "format"
         };
+    }
+    if reason == "noCounter" {
+        let stats = Selector::parse(".badge_title_stats_content, .badge_title_stats").unwrap();
+        if doc.select(&stats).next().is_none() {
+            reason = "noBadge";
+        }
     }
     Ok((None, reason))
 }
@@ -290,6 +308,7 @@ pub fn fetch(
     let value = crate::auth::obtain(source)?;
     let pending = remember.then(|| value.clone());
     let (web, mut items, index) = scan_with(check_only, value)?;
+    let sales = separate_sales(&mut items);
     if !check_only {
         crate::queue::verify_summary(&web, &mut items)?;
     }
@@ -324,7 +343,7 @@ pub fn fetch(
         }
     }
     println!(
-        "Pages: {index}. Games: {games}. With drops: {eligible}. Confirmed remaining drops: {total}. Unknown counters: {unknown}."
+        "Pages: {index}. Games: {games}. With drops: {eligible}. Confirmed remaining drops: {total}. Unknown counters: {unknown}. Sale badges excluded: {sales}."
     );
     Ok(())
 }
@@ -332,6 +351,45 @@ pub fn fetch(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_missing_game_counter_is_not_evidence_of_a_sale_badge() {
+        let mut items = [2_861_690, 2_861_720, 42]
+            .into_iter()
+            .map(|id| {
+                (
+                    id,
+                    Badge {
+                        title: "Summer Sale 2024".into(),
+                        remaining: None,
+                        issue: Some("missing"),
+                    },
+                )
+            })
+            .collect();
+        assert_eq!(separate_sales(&mut items), 2);
+        assert_eq!(items[&42].remaining, None);
+    }
+
+    #[test]
+    fn unreadable_badges_have_a_structural_reason() {
+        assert_eq!(individual("<main/>"), Ok((None, "noBadge")));
+        assert_eq!(
+            individual("<div class='badge_title_stats'></div>"),
+            Ok((None, "noCounter"))
+        );
+        assert_eq!(
+            individual(
+                "<div class='badge_title_stats'><span class='progress_info_bold'> </span></div>"
+            ),
+            Ok((None, "empty"))
+        );
+        assert_eq!(
+            individual(
+                "<div class='badge_title_stats'><span class='progress_info_bold'>4 hours played</span></div>"
+            ),
+            Ok((None, "format"))
+        );
+    }
     #[test]
     fn counts_are_strict() {
         assert_eq!(remaining("1 card drop remaining."), Some(1));
