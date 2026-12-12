@@ -735,6 +735,7 @@ dd {
   margin-top: 12px;
 }
 .switch[type='checkbox'] {
+  flex-shrink: 0;
   appearance: none;
   width: 38px;
   height: 22px;
@@ -761,6 +762,19 @@ dd {
 }
 .report dl {
   margin: 16px 0 30px;
+}
+.receipt, .day-history {
+  margin-block: 18px;
+  padding-block: 12px;
+  border-block: 1px solid var(--edge);
+}
+.receipt strong { color: var(--green); }
+.day-history summary { cursor: pointer; color: var(--accent); }
+.day-history > div {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--quiet);
 }
 .report > .warning {
   margin-top: 14px;

@@ -67,6 +67,14 @@ try {
       invoke: async (cmd, args) => {
         if (cmd === 'check_files') return window.missing || []
         if (cmd === 'session_sources') return JSON.parse(sessionStorage.sources || '{}')
+        if (cmd === 'launch_at_login') {
+          if (args.enabled != null) window.autoStart = args.enabled
+          return !!window.autoStart
+        }
+        if (cmd === 'background') {
+          window.trayLabels = [args.open, args.quit]
+          return
+        }
         if (cmd === 'check_update') {
           window.checked = (window.checked || 0) + 1
           if (window.failCheck) throw new Error('test failure')
@@ -108,6 +116,8 @@ try {
         window.lastSource = args.session
         window.selection = args.selection
         window.saved = args.remember
+        window.inventory = args.inventory
+        window.notification = args.notification
         window.hasToken = !!args.token
         const send = (e) => args.events.onmessage(e)
         if (window.nextError) {
@@ -150,6 +160,11 @@ try {
         }))
         const games =
           args.action === 'run' ? args.selection[0].map((id) => plan.find((g) => g.id === id)) : plan
+        if (window.partial) {
+          send({ type: 'catalog', games: games.slice(0, 3), unknown: 18, private: 1, running: 0 })
+          send({ type: 'verifying', index: 2, total: 18 })
+          if (!(await new Promise((resolve) => (finish = window.finishPreview = resolve)))) return
+        }
         send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: 0,
           ...(args.session !== 'demo' ? { checked: 18, resolved: 16, deferred: 3 } : {}) })
         if (args.action === 'preview' && args.recovery === 'save')
@@ -258,8 +273,50 @@ try {
   }
   await page.evaluate(() => {
     sessionStorage.removeItem('sources')
-    localStorage.removeItem('preferences')
+    localStorage.preferences = JSON.stringify({ artwork: false })
   })
+  await page.reload()
+  await source.selectOption('rust')
+  await page.evaluate(() => (window.partial = true))
+  await click(fr.read)
+  await page.getByText(fr.preliminary, {exact: true}).first().waitFor()
+  assert.equal(await shelf.count(), 3)
+  assert.equal(await button(fr.start).count(), 0)
+  await click(fr.stop)
+  await button(fr.read).waitFor()
+  assert.equal(await shelf.count(), 0)
+  await click(fr.read)
+  await shelf.first().waitFor()
+  await page.evaluate(() => {window.partial = false; window.finishPreview(true)})
+  await button(fr.start).waitFor()
+  assert.equal(await shelf.count(), 8)
+  await click(fr.toTray)
+  assert.deepEqual(await page.evaluate(() => window.trayLabels), [fr.restoreApp, fr.quit])
+  await click(fr.settings)
+  assert.equal(await page.evaluate(() => window.autoStart), undefined)
+  await page.getByLabel(fr.autostart).check()
+  assert.equal(await page.evaluate(() => window.autoStart), true)
+  await page.getByLabel(fr.autostart).uncheck()
+  await page.getByLabel(fr.notify).check()
+  await page.getByLabel(fr.localHistory, {exact:true}).check()
+  await tab(fr.library)
+  await click(fr.start)
+  await page.locator('.current').waitFor()
+  assert.deepEqual(await page.evaluate(() => [window.inventory, window.notification]), [true, fr.inventoryCount])
+  assert.equal(await page.evaluate(() => localStorage.getItem('cardDays')), null)
+  await page.evaluate(() => {
+    window.emit({type:'inventory',id:101,confirmed:1,added:1,available:true})
+    window.emit({type:'inventory',id:101,confirmed:1,added:1,available:true})
+  })
+  await tab(fr.stats)
+  await page.getByText(fr.localHistory, {exact:true}).waitFor()
+  assert.deepEqual(await page.evaluate(() => Object.values(JSON.parse(localStorage.cardDays))), [1])
+  await click(fr.stop)
+  await click(fr.settings)
+  await page.getByLabel(fr.localHistory, {exact:true}).uncheck()
+  await page.getByLabel(fr.notify).uncheck()
+  assert.equal(await page.evaluate(() => localStorage.getItem('cardDays')), null)
+  await page.evaluate(() => localStorage.removeItem('preferences'))
   await page.reload()
   await click(fr.settings)
   const auto = page.getByLabel(fr.autoUpdates, { exact: true })
@@ -531,7 +588,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'autoUpdates', 'language', 'minutes', 'pause', 'preferSaved', 'saveDemo', 'saveSteam', 'sort'],
+    ['artwork', 'autoUpdates', 'inventoryCheck', 'keepDays', 'language', 'minutes', 'notify', 'pause', 'preferSaved', 'saveDemo', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')

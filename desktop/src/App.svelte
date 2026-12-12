@@ -20,6 +20,7 @@
     Plus,
     Minus,
     GalleryVerticalEnd,
+    Minimize2,
     ArrowLeft,
     ChevronRight,
     QrCode,
@@ -32,6 +33,45 @@
   import Mark from './Mark.svelte'
   import sky from './art/sky.webp'
   import { languages, texts } from './i18n.js'
+  import { daySeries, recordSample, etaSeconds } from './progress.js'
+  let autoStart = null,
+    startupPending = false,
+    inventoryCheck = true,
+    notify = false,
+    keepDays = false,
+    receipts = 0,
+    stockAvailable = null,
+    days = {},
+    samples = [],
+    pendingCatalog = false
+  async function startup(enabled = null) {
+    if (startupPending) return
+    startupPending = true
+    try {
+      autoStart = await invoke('launch_at_login', { enabled })
+    } catch {
+      if (enabled !== null) log(t.systemUnavailable, true)
+    } finally {
+      startupPending = false
+    }
+  }
+  async function background() {
+    try {
+      await invoke('background', { open: t.restoreApp, quit: t.quit })
+    } catch {
+      lastIssue = t.systemUnavailable
+      log(lastIssue, true)
+    }
+  }
+  function storeDays(added = 0) {
+    days = keepDays ? daySeries(days, added) : {}
+    try {
+      if (Object.keys(days).length) localStorage.setItem('cardDays', JSON.stringify(days))
+      else localStorage.removeItem('cardDays')
+    } catch {
+      log(t.systemUnavailable, true)
+    }
+  }
   let windows = navigator.userAgent.includes('Windows')
   let preferSaved = false,
     sourceChosen = false
@@ -62,6 +102,11 @@
   onMount(() => {
     void checkFiles()
     void suggestSource()
+    void startup()
+    if (keepDays) {
+      try { days = JSON.parse(localStorage.getItem('cardDays') || '{}') } catch {}
+    }
+    storeDays()
   })
   $: unavailable = checking || missing.length > 0
   let saveDemo = false,
@@ -124,6 +169,9 @@
     saveDemo = saved.saveDemo === true
     saveSteam = saved.saveSteam === true
     preferSaved = saved.preferSaved === true
+    inventoryCheck = saved.inventoryCheck !== false
+    notify = saved.notify === true
+    keepDays = saved.keepDays === true
     language = Object.hasOwn(languages, saved.language)
       ? saved.language
       : Object.hasOwn(languages, navigator.language.slice(0, 2))
@@ -139,7 +187,8 @@
     try {
       localStorage.setItem(
         'preferences',
-        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork, autoUpdates, preferSaved }),
+        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork,
+          autoUpdates, preferSaved, inventoryCheck, notify, keepDays }),
       )
     } catch {}
   }
@@ -249,6 +298,7 @@
     if (collection) collection.scrollTop = 0
   }
   $: total = selected.reduce((sum, g) => sum + g.count, 0)
+  $: estimate = etaSeconds(samples, total)
   $: issue = fault || (paused ? t.pausedReason : lastIssue)
   $: busy = job === 'run'
   $: current = games.find((g) => g.id === active)
@@ -318,6 +368,8 @@
       })
       saveSteam = false
       preferSaved = false
+      keepDays = false
+      storeDays()
       resetSession()
       session = 'qr'
     } catch {
@@ -398,6 +450,10 @@
     ].slice(0, 100)
   }
   function resetSession() {
+    pendingCatalog = false
+    receipts = 0
+    stockAvailable = null
+    samples = []
     confirmInstall = false
     errorCode = ''
     offer = []
@@ -435,7 +491,16 @@
     excluded = new Set(excluded)
   }
   function update(e) {
-    if (stopping && ['scan', 'verifying', 'plan', 'recovery'].includes(e.type)) return
+    if (stopping && ['scan', 'verifying', 'plan', 'catalog', 'recovery'].includes(e.type)) return
+    if (e.type === 'catalog') {
+      if (job === 'preview' && !plan) {
+        pendingCatalog = true
+        plan = e
+        games = e.games
+        qrReady = false
+      }
+      return
+    }
     if (e.type === 'verifying') {
       scan = { ...e, pages: e.total }
       return
@@ -462,6 +527,7 @@
       return
     }
     if (e.type === 'plan') {
+      pendingCatalog = false
       const included = new Set(e.games.map((g) => String(g.id)))
       if (games.some((g) => !included.has(String(g.id)))) {
         history = []
@@ -473,6 +539,7 @@
       scan = null
       log(t.games + ' · ' + games.length + ' / ' + t.hidden + ' · ' + e.private)
       if (e.checked) log(t.confirmed + ' · ' + e.resolved + ' / ' + e.checked)
+      if (e.sales) log(t.sales + ' · ' + e.sales)
       if (e.deferred) log(t.deferred + ' · ' + e.deferred, true)
       if (e.unknown) log(t.unknown + ' · ' + e.unknown, true)
       if (e.running == null) log(t.active + ' · ?', true)
@@ -492,7 +559,24 @@
       log(t.playing)
     }
     if (e.type === 'diagnosis') {
-      log('AppID ' + e.id + ' · ' + (e.count ?? t.unknown), e.count == null)
+      const reason = { noBadge: t.noBadge, noCounter: t.noCounter, empty: t.emptyCounter, format: t.unknownFormat }
+      log((e.name ? e.name + ' · ' : '') + 'AppID ' + e.id + ' · ' +
+        (e.count ?? reason[e.detail] ?? t.unknown), e.count == null)
+      return
+    }
+    if (e.type === 'notification_failed') {
+      log(t.notify + ' · ' + t.systemUnavailable, true)
+      return
+    }
+    if (e.type === 'inventory') {
+      if (demo || job !== 'run' || !inventoryCheck) return
+      stockAvailable = e.available
+      if (!stockAvailable) log(t.inventoryUnavailable, true)
+      if (e.available && e.confirmed > receipts && e.confirmed <= drops && e.added === e.confirmed - receipts) {
+        receipts = e.confirmed
+        if (keepDays) storeDays(e.added)
+        log(t.inventoryCount + ' · +' + e.added)
+      }
       return
     }
     if (e.type === 'transition') {
@@ -528,6 +612,7 @@
         second: '2-digit',
       })
       idle = e.idle
+      samples = recordSample(samples, e)
       drops = e.drops
       rate = e.rate
       results[e.id] = { rate: e.gameRate, earned: e.earned ?? 0, name: game.name, stalled: false }
@@ -592,6 +677,9 @@
     else if (!plan || !['library', 'queue'].includes(view)) view = 'library'
     if (action === 'run') {
       drops = 0
+      receipts = 0
+      stockAvailable = null
+      samples = []
       rate = null
       results = {}
     }
@@ -601,6 +689,8 @@
     try {
       const pending = invoke('execute', {
         action,
+        inventory: action === 'run' && !demo && inventoryCheck,
+        notification: action === 'run' && !demo && inventoryCheck && notify ? t.inventoryCount : null,
         minutes,
         events,
         session,
@@ -655,6 +745,14 @@
         log(fault, true)
       }
     } finally {
+      if (pendingCatalog) {
+        pendingCatalog = false
+        games = []
+        plan = null
+        view = 'library'
+        clearFilters()
+        focused = null
+      }
       games = games.map((g) => (g.status === 'playing' ? { ...g, status: 'stopped' } : g))
       if (action === 'run' && recovery && (fault || stopping)) log(t.recoverHint)
       active = null
@@ -753,6 +851,29 @@
     <label class="setting"
       >{t.pause}<input class="switch" type="checkbox" disabled={!!job} bind:checked={pause} /></label
     >
+    <label class="setting">
+      <span>{t.autostart}{#if autoStart == null && !startupPending}<small>{t.systemUnavailable}</small>{/if}</span>
+      <input class="switch" type="checkbox" aria-label={t.autostart} disabled={autoStart == null || startupPending}
+        checked={autoStart === true} on:change={(event) => {
+          const next = event.currentTarget.checked
+          event.currentTarget.checked = autoStart
+          startup(next)
+        }} />
+    </label>
+    <label class="setting">{t.inventoryCheck}
+      <input class="switch" type="checkbox" disabled={!!job} bind:checked={inventoryCheck} />
+    </label>
+    <label class="setting">{t.notify}
+      <input class="switch" type="checkbox" disabled={!inventoryCheck || !!job} bind:checked={notify} />
+    </label>
+    <label class="setting">
+      <span>{t.localHistory}<small>{t.historyHint}</small></span>
+      <input type="checkbox" class="switch" aria-label={t.localHistory} checked={keepDays}
+        on:change={(e) => { keepDays = e.currentTarget.checked; storeDays() }} />
+    </label>
+    {#if keepDays && Object.keys(days).length}
+      <button on:click={() => { days = {}; storeDays() }}><Trash2 />{t.clearHistory}</button>
+    {/if}
     <label class="setting"
       ><span>{t.artwork}<small>{t.artInfo}</small></span><input
         aria-label={t.artwork}
@@ -942,6 +1063,8 @@
           {/each}
         </nav>
         <div class="account">
+          <button class="quiet" title={t.toTray} aria-label={t.toTray}
+            disabled={!!job && job !== 'run'} on:click={background}><Minimize2 /></button>
           <button
             class="quiet"
             title={t.change}
@@ -1018,7 +1141,8 @@
         </section>
       </main>
     {:else if view === 'stats'}
-      <main class="page">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable statistics need keyboard access even with history disabled.) -->
+      <main class="page" tabindex="0" aria-label={t.stats}>
         <section class="report">
           <h1>{t.stats}</h1>
           <dl>
@@ -1032,9 +1156,23 @@
             </div>
             <div>
               <dt>{t.eta}</dt>
-              <dd>{rate > 0 && drops >= 3 ? num(total / rate, language) + ' ' + t.hour : '—'}</dd>
+              <dd>{estimate == null ? '—' : duration(estimate, t)}</dd>
             </div>
           </dl>
+          <small class="note">{t.etaHint}</small>
+          {#if !demo && stockAvailable !== null}
+            <p class="receipt" role="status">{t.inventoryCount} · <strong>{num(receipts, language)}</strong></p>
+            {#if !stockAvailable}<p class="note">{t.inventoryUnavailable}</p>{/if}
+          {/if}
+          {#if !demo && keepDays && Object.keys(days).length}
+            <details class="day-history">
+              <summary>{t.localHistory}</summary>
+              {#each Object.entries(days).reverse() as [day, number]}
+                <div><time datetime={day}>{new Date(day + 'T12:00:00').toLocaleDateString(language)}</time>
+                  <strong>{num(number, language)}</strong></div>
+              {/each}
+            </details>
+          {/if}
           {#if Object.keys(results).length}
             <table>
               <thead><tr><th>{t.game}</th><th>{t.earned}</th><th>{t.unit}</th></tr></thead>
@@ -1317,6 +1455,8 @@
                   ? t.stopping
                   : paused
                     ? t.paused
+                    : pendingCatalog
+                      ? t.preliminary
                     : scan
                       ? scanTitle
                       : busy

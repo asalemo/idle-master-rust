@@ -3,6 +3,7 @@ mod preflight;
 mod qr;
 #[path = "../../../src/session_sources.rs"]
 mod session_sources;
+mod system;
 mod updates;
 use serde_json::Value;
 use std::io::Write;
@@ -105,6 +106,8 @@ async fn execute(
     token: String,
     remember: bool,
     minutes: u16,
+    inventory: Option<bool>,
+    notification: Option<String>,
     events: Channel<Value>,
     window: WebviewWindow,
 ) -> Result<(), String> {
@@ -129,6 +132,9 @@ async fn execute(
     let flag = recovery_flag(source, &action, recovery.as_deref())?;
     let fresh = session == "new";
     let memory = session == "memory";
+    let inventory = inventory == Some(true) && action == "run" && source != "demo";
+    let notification = notification.filter(|_| inventory);
+    let app = window.app_handle().clone();
     if !(1..=1440).contains(&minutes) {
         return Err("Paramètres invalides.".into());
     }
@@ -164,8 +170,11 @@ async fn execute(
         if action == "forget" {
             cmd.arg("forget");
         } else {
-            cmd.args(["__desktop", &action, &minutes.to_string(), source])
-                .args(flag);
+            cmd.args(["__desktop", &action, &minutes.to_string(), source]);
+            if inventory {
+                cmd.arg("--inventory");
+            }
+            cmd.args(flag);
         }
         let mut child = cmd
             .stdin(Stdio::piped())
@@ -202,10 +211,18 @@ async fn execute(
             for line in BufReader::new(output).lines().map_while(Result::ok) {
                 if let Ok(data) = serde_json::from_str::<Value>(&line)
                     && data.get("type").is_some()
-                    && events.send(data).is_err()
                 {
-                    let _ = child.kill();
-                    break;
+                    if data["type"] == "inventory"
+                        && let Some(message) = notification.as_deref()
+                        && let Some(count) = data["added"].as_u64().filter(|n| *n > 0)
+                        && !system::notify(&app, message, count)
+                    {
+                        let _ = events.send(serde_json::json!({"type":"notification_failed"}));
+                    }
+                    if events.send(data).is_err() {
+                        let _ = child.kill();
+                        break;
+                    }
                 }
             }
         }
@@ -226,7 +243,16 @@ async fn execute(
 }
 
 fn main() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            system::restore(app)
+        }))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .app_name("Idle Master Rust")
+                .build(),
+        );
     #[cfg(any(windows, target_os = "macos"))]
     let builder = updates::configure(builder);
     builder
@@ -243,6 +269,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             execute,
             preflight::check_files,
+            system::background,
+            system::launch_at_login,
             session_sources,
             updates::check_update,
             updates::open_releases,

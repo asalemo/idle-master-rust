@@ -34,6 +34,7 @@ async function measure(dir) {
         invoke: async (cmd, args) => {
           if (cmd === 'check_files') return []
           if (cmd === 'session_sources') return {}
+          if (cmd === 'launch_at_login') return false
           if (cmd === 'clear_memory') return
           if (cmd === 'stop') return window.finish()
           if (cmd !== 'execute') throw Error('Unexpected request')

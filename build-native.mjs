@@ -65,6 +65,7 @@ function compile(cwd, name) {
   return messages
 }
 const cli = compile(root, 'idle-master-cli')
+run(process.execPath, ['desktop/test-progress.mjs'])
 const native = cli.find(
   (m) => m.reason === 'build-script-executed' && m.package_id.includes('steamworks-sys'),
 )
