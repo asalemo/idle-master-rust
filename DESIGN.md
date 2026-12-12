@@ -48,7 +48,7 @@ components:
 
 Someone returning after an hour needs to see the running game, the observed drops and any interruption. Keep this information anchored in the window while the user browses the collection or checks diagnostics.
 
-The plain sign-in screen offers local diagnostics without an account. Two cards and a rising cloud of steam form the app mark. No fictional artwork is bundled. After sign-in, cover art carries the color and the game names provide the structure. Keep the controls quiet until an action is needed.
+The plain sign-in screen offers local diagnostics without an account. The app mark pairs a lilac card with a violet card bearing a white cloud. A single curl inside the cloud suggests steam. No fictional artwork is bundled. After sign-in, cover art carries the color and the game names provide the structure. Keep the controls quiet until an action is needed.
 
 **Key Characteristics:**
 
