@@ -2,6 +2,7 @@ name: Rust desktop checks
 on:
   push:
     branches: [main, 'test/rc5', 'release/2.0.0']
+    tags: ['v2.0.0']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -146,3 +147,34 @@ jobs:
           path: ready/*
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    needs: assemble
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v2.0.0' && github.repository == 'asalemo/idle-master-rust'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: IdleMaster-release
+          path: ready
+      - name: Check packages and attach the two walkthroughs
+        run: |
+          set -euo pipefail
+          test "v$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")" = "$GITHUB_REF_NAME"
+          cp docs/videos/IdleMaster-2.0.0-{EN,FR}.mp4 ready/
+          cd ready
+          sha256sum IdleMaster-2.0.0-{EN,FR}.mp4 >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          test "$(ls -1 | wc -l)" -eq 12
+      - name: Publish the verified stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Idle Master Rust 2.0.0" --notes-file ready/RELEASE.md ready/*
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,assets --jq 'select(.isDraft == false and .isPrerelease == false) | .assets | length' | grep -x 12

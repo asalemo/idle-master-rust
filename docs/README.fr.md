@@ -1,8 +1,12 @@
 # Idle Master Rust
 
-[Téléchargements](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](../README.md)
+[Téléchargements](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](../README.md)
 
 Idle Master lit vos badges Steam pour trouver les jeux qui ont encore des cartes à donner. Il signale à Steam que vous jouez à chacun de ces titres, à tour de rôle. Vous pouvez laisser le client Steam ouvert sans télécharger ni lancer les jeux eux-mêmes.
+
+[![Voir la démonstration en français](https://raw.githubusercontent.com/asalemo/idle-master-rust/v2.0.0/docs/videos/FR.jpg)](https://github.com/asalemo/idle-master-rust/releases/download/v2.0.0/IdleMaster-2.0.0-FR.mp4)
+
+[Voir la démonstration en français · 20 s · MP4](https://github.com/asalemo/idle-master-rust/releases/download/v2.0.0/IdleMaster-2.0.0-FR.mp4) — Compte et jeux simulés.
 
 ## Premier essai
 
