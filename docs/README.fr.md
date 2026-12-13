@@ -4,9 +4,9 @@
 
 Idle Master lit vos badges Steam pour trouver les jeux qui ont encore des cartes à donner. Il signale à Steam que vous jouez à chacun de ces titres, à tour de rôle. Vous pouvez laisser le client Steam ouvert sans télécharger ni lancer les jeux eux-mêmes.
 
-[![Voir la démonstration en français](https://raw.githubusercontent.com/asalemo/idle-master-rust/v2.0.0/docs/videos/FR.jpg)](https://github.com/asalemo/idle-master-rust/releases/download/v2.0.0/IdleMaster-2.0.0-FR.mp4)
+https://github.com/user-attachments/assets/a893d142-f0fe-4da8-86f0-b4a5bf83dc16
 
-[Voir la démonstration en français · 20 s · MP4](https://github.com/asalemo/idle-master-rust/releases/download/v2.0.0/IdleMaster-2.0.0-FR.mp4) — Compte et jeux simulés.
+*Démonstration de 20 secondes avec des jeux et un compte simulés.*
 
 ## Premier essai
 
