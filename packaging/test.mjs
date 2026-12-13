@@ -13,7 +13,7 @@ const { version } = JSON.parse(read('desktop/src-tauri/tauri.conf.json'))
 for (const path of ['Cargo.toml', 'desktop/src-tauri/Cargo.toml']) {
   assert.equal(read(path).match(/^version = "([^"]+)"$/m)?.[1], version, path)
 }
-for (const path of ['desktop/src/App.svelte', 'GUIDE.md', 'README.md', 'README.fr.md', 'RELEASE.md']) {
+for (const path of ['desktop/src/App.svelte', 'docs/GUIDE.md', 'README.md', 'docs/README.fr.md', 'docs/RELEASE.md']) {
   assert.ok(read(path).includes(version), path)
 }
 assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.1' })
@@ -53,7 +53,7 @@ for (const v of [
 }
 
 // Prove that missing identities fail before compiling, opening a certificate store or submitting a file.
-const build = fileURLToPath(new URL('../build-native.mjs', import.meta.url))
+const build = fileURLToPath(new URL('../scripts/build-native.mjs', import.meta.url))
 const env = {
   ...process.env,
   IDLE_WINDOWS_THUMBPRINT: '',
@@ -87,7 +87,7 @@ const output = join(temp, 'bundle')
 try {
   assert.throws(() => assemble(temp, output), /seven packages/)
   for (const name of downloads) {
-    assert.ok(read('RELEASE.md').includes(name))
+    assert.ok(read('docs/RELEASE.md').includes(name))
     const path = join(temp, name)
     writeFileSync(path, 'synthetic ' + name)
     checksum(path)

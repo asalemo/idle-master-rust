@@ -1133,7 +1133,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0-rc.5</span>
+      <span>Idle Master · 2.0.0</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}

@@ -1,4 +1,13 @@
-# Idle Master Rust 2.0.0 · release draft
+# Idle Master Rust 2.0.0
+
+[Inventory test](GUIDE.md#verify-cards-and-rotation) · [Test de réception](GUIDE.md#vérifier-les-cartes-et-la-rotation)
+
+| Platform | Installer | Portable |
+| --- | --- | --- |
+| Windows x64 | `IdleMaster-2.0.0-win32-x64.msi` | `IdleMaster-2.0.0-win32-x64.zip` |
+| macOS Apple Silicon | `IdleMaster-2.0.0-darwin-arm64.dmg` | `IdleMaster-2.0.0-darwin-arm64.tar.gz` |
+| Ubuntu 24.04 x64 | `IdleMaster-2.0.0-linux-x64.deb` | `IdleMaster-2.0.0-linux-x64.tar.gz` |
+| Linux x64 | — | `IdleMaster-2.0.0-linux-x64.AppImage` |
 
 ## English
 
@@ -11,14 +20,3 @@ Choose the MSI or ZIP on Windows x64, the DMG or portable archive on Apple Silic
 Retrouvez les jeux qui ont encore des cartes Steam à donner. Essayez un seul jeu ou préparez une file. Idle Master écarte les jeux privés et passe au suivant si le compteur reste bloqué pendant le délai choisi. Diagnostics explique chaque changement. Statistiques distingue les baisses de compteur des cartes observées dans votre inventaire.
 
 Choisissez le MSI ou le ZIP sous Windows x64, le DMG ou l’archive portable sur Mac Apple Silicon, le DEB, l’AppImage ou l’archive portable sous Linux x64. Vérifiez le téléchargement avec SHA256SUMS.txt. Ouvrez Steam, connectez-vous via Steam Guard puis lisez les badges. La mémorisation est facultative. [Guide de démarrage](https://github.com/asalemo/idle-master-rust/wiki/Accueil)
-
----
-
-## Maintainer checklist · exclude this section from the release description
-
-- [ ] Record a live pass with two eligible games. Compare a badge with inventory, check the 180-second rotation and confirm Stop closes the helper. Record results without account details.
-- [ ] Check session save, restart, expiry and deletion on each native platform. Test a clean install, upgrade from the candidate and removal. Document signing and notarization status for each package.
-- [ ] Verify Steamworks runtime redistribution permissions and bundled notices. Keep manual downloads unless the update signing key and verification are configured.
-- [ ] Synchronize both Cargo manifests and lockfiles, Tauri configuration, UI, guides, release notes and installer versions. Replace branch artifact links with stable downloads. Check the first stable version sorts above every candidate.
-- [ ] Rebuild the exact release commit on all three platforms. Verify seven packages, checksums and AppImage compatibility. Record the workflow URL and commit here.
-- [ ] Review the final asset list and bilingual notes before creating any public tag or release.

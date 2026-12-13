@@ -34,7 +34,7 @@ export function assemble(source, destination) {
   mkdirSync(destination)
   for (const name of downloads) copyFileSync(join(source, name), join(destination, name))
   for (const name of ['GUIDE.md', 'RELEASE.md']) {
-    const doc = join(root, name)
+    const doc = join(root, 'docs', name)
     copyFileSync(doc, join(destination, name))
     hashes.set(name, digest(doc))
   }

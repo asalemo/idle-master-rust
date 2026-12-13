@@ -1,7 +1,7 @@
 name: Rust desktop checks
 on:
   push:
-    branches: [main, 'test/rc5']
+    branches: [main, 'test/rc5', 'release/2.0.0']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
       - name: Build, extract and test the desktop package with synthetic data
         env:
           BROWSER_CHANNEL: chrome
-        run: node build-native.mjs --release --verify --installer
+        run: node scripts/build-native.mjs --release --verify --installer
       - name: Test large libraries
         env:
           BROWSER_CHANNEL: chrome
@@ -84,7 +84,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends libdbus-1-dev libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf squashfs-tools desktop-file-utils
-          node build-native.mjs --release
+          node scripts/build-native.mjs --release
           bash packaging/appimage.sh
       - uses: actions/upload-artifact@v4
         with:

@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync, mkdtempSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { installer, checksum, packageVersions, signWindows } from './packaging/installer.mjs'
-import { notices } from './packaging/notices.mjs'
+import { installer, checksum, packageVersions, signWindows } from '../packaging/installer.mjs'
+import { notices } from '../packaging/notices.mjs'
 import { join, dirname } from 'node:path'
 
-const root = dirname(fileURLToPath(import.meta.url))
+const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const desktop = join(root, 'desktop')
 const library = { win32: 'steam_api64.dll', linux: 'libsteam_api.so', darwin: 'libsteam_api.dylib' }[
   process.platform
@@ -72,7 +72,7 @@ const native = cli.find(
 copyFileSync(join(native.out_dir, library), join(output, library))
 run(join(output, 'idle-master-cli' + suffix), ['--help'], output)
 for (const script of ['test-engine.mjs', 'test-recovery.mjs'])
-  run(process.execPath, [script, join(output, 'idle-master-cli' + suffix)])
+  run(process.execPath, [join('scripts',script), join(output, 'idle-master-cli' + suffix)])
 for (const args of [
   ...(process.argv.includes('--installed') ? [] : [['ci', '--no-fund', '--no-audit']]),
   ['run', 'check'],
@@ -94,7 +94,15 @@ if (release) {
     'README.fr.md',
     'RELEASE.md',
   ]
-  for (const name of files.slice(3)) copyFileSync(join(root, name), join(output, name))
+  for (const name of files.slice(3)) {
+    const source = join(root, ['README.md', 'LICENSE'].includes(name) ? '' : 'docs', name)
+    const dest = join(output, name)
+    if (name === 'README.md' || name === 'README.fr.md') {
+      // Portable packages keep all documentation in a single directory.
+      const text = readFileSync(source, 'utf8').replace(/\]\((?:docs\/|\.\.\/)(?=README|GUIDE|LICENSE)/g, '](')
+      writeFileSync(dest, text)
+    } else copyFileSync(source, dest)
+  }
   notices(root, join(output, 'THIRD-PARTY-NOTICES.txt'))
   files.push('THIRD-PARTY-NOTICES.txt')
   if (process.platform === 'win32' && sign) {

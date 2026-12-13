@@ -1,10 +1,10 @@
 param([Parameter(Mandatory)][string]$CSharpDirectory)
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+Set-Location (Split-Path -Parent $PSScriptRoot)
 $cs=(Resolve-Path "$CSharpDirectory/IdleMasterExtended.exe").Path
 $hap=(Resolve-Path "$CSharpDirectory/HtmlAgilityPack.dll").Path
 Copy-Item $hap target -Force
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /out:target\Bench.exe "/r:$hap" Bench.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /out:target\Bench.exe "/r:$hap" scripts/Bench.cs
 if($LASTEXITCODE){throw 'Compile error'}
 function Measure-Parser($name){
  $start=New-Object Diagnostics.ProcessStartInfo

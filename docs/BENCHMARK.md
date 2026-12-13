@@ -15,11 +15,11 @@ Run `node benchmark-library.mjs` from the built desktop folder with Edge install
 
 ## CLI stability
 
-Run `./Test-Stability.ps1 -Minutes 60` in PowerShell 7 on Windows after a release build. Set `-RotationMinutes 3` for faster rotations. The script runs repeated eight-game passes with a synthetic clock and checks queue order, exclusions, unchanged counts, simulated drops, rotations and shutdown. It samples only its child processes. Each completed pass starts a new CLI process. The final partial pass ends by closing the control pipe. Counters exclude browser, Steam and security software activity.
+Run `./scripts/Test-Stability.ps1 -Minutes 60` in PowerShell 7 on Windows after a release build. Set `-RotationMinutes 3` for faster rotations. The script runs repeated eight-game passes with a synthetic clock and checks queue order, exclusions, unchanged counts, simulated drops, rotations and shutdown. It samples only its child processes. Each completed pass starts a new CLI process. The final partial pass ends by closing the control pipe. Counters exclude browser, Steam and security software activity.
 
 ## Offline badge parser comparison
 
-Windows x64, 16 logical processors. Run Benchmark.ps1 -CSharpDirectory <1.12.1-folder> after building the release CLI and placing its matching Steamworks DLL beside it. The optimized .NET Framework console harness binds the published Badge.ReadRemainingCards method. The Rust CLI uses the actual individual badge parser with a cached CSS selector. Both load the same small HTML document 100,000 times and require checksum 400,000. Startup includes one warmup parse. Measurements exclude that warmup, sample one owned process every ~20 ms and include exit. No GUI, Steam client interaction, HTTP or workers. Other system load and Defender were uncontrolled.
+Windows x64, 16 logical processors. Run scripts/Benchmark.ps1 -CSharpDirectory <1.12.1-folder> after building the release CLI and placing its matching Steamworks DLL beside it. The optimized .NET Framework console harness binds the published Badge.ReadRemainingCards method. The Rust CLI uses the actual individual badge parser with a cached CSS selector. Both load the same small HTML document 100,000 times and require checksum 400,000. Startup includes one warmup parse. Measurements exclude that warmup, sample one owned process every ~20 ms and include exit. No GUI, Steam client interaction, HTTP or workers. Other system load and Defender were uncontrolled.
 
 | Run | Ready ms | Wall ms | CPU seconds | Machine CPU % | Samples | Working set mean / peak MiB | Private mean / peak MiB |
 |---|---:|---:|---:|---:|---:|---:|---:|

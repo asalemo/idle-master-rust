@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Téléchargements](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](README.md)
+[Téléchargements](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](../README.md)
 
 Idle Master lit vos badges Steam pour trouver les jeux qui ont encore des cartes à donner. Il signale à Steam que vous jouez à chacun de ces titres, à tour de rôle. Vous pouvez laisser le client Steam ouvert sans télécharger ni lancer les jeux eux-mêmes.
 
@@ -24,8 +24,8 @@ Pour voir la rotation sans attendre une heure, [essayez deux jeux avec un délai
 
 Choisissez le MSI sous Windows x64, le DMG sur Mac Apple Silicon ou le DEB sous Ubuntu x64. Le [guide d’installation](GUIDE.md#français) couvre aussi les versions portables, l’AppImage Linux et la vérification des fichiers.
 
-Pour essayer la **2.0.0-rc.5**, connectez-vous à GitHub et récupérez **IdleMaster-release** dans un [test réussi](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Les fichiers restent disponibles 14 jours. Les versions Windows et Linux ne sont pas signées. La version macOS n’est pas notariée.
+Vérifiez le fichier de la version **2.0.0** avec `SHA256SUMS.txt` avant installation. Les versions Windows et Linux ne sont pas signées. La version macOS n’est pas notariée.
 
 ## Origine
 
-Cette réécriture indépendante en Rust et Tauri s’inspire d’[Idle Master Extended de Jonas Nilson](https://github.com/jonas-med-ett-s/idle_master_extended) et d’[Idle Master de jshackles](https://github.com/jshackles/idle_master). Elle a débuté sur le [fork Windows](https://github.com/asalemo/idle_master_extended_updated/tree/rewrite/rust) et conserve la [licence GPL version 2](LICENSE). Les composants Steamworks de Valve ont leurs propres conditions. Ce projet est indépendant de Valve.
+Cette réécriture indépendante en Rust et Tauri s’inspire d’[Idle Master Extended de Jonas Nilson](https://github.com/jonas-med-ett-s/idle_master_extended) et d’[Idle Master de jshackles](https://github.com/jshackles/idle_master). Elle a débuté sur le [fork Windows](https://github.com/asalemo/idle_master_extended_updated/tree/rewrite/rust) et conserve la [licence GPL version 2](../LICENSE). Les composants Steamworks de Valve ont leurs propres conditions. Ce projet est indépendant de Valve.

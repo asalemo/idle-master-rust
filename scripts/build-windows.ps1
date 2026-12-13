@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $messages = cargo build --locked --message-format=json-render-diagnostics
     if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed' }

@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Downloads](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Français](README.fr.md)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Français](docs/README.fr.md)
 
 Idle Master checks your Steam badges for games that still have trading cards left. It tells Steam you’re playing one of those games at a time, without downloading or opening the game itself. Keep the Steam client running.
 
@@ -16,22 +16,22 @@ That number comes from the Steam badge. Playtime can go up while the badge stays
 
 With another game waiting, Idle Master moves on after an hour without a change on the default Balanced profile. A drop from four to three resets the timer. **Diagnostics** shows why the queue moved on. **Statistics** shows whether a new card appeared in your inventory.
 
-To watch a rotation without waiting an hour, [try two games with a three-minute timer](GUIDE.md#verify-cards-and-rotation). This shortens the wait between games without speeding up drops.
+To watch a rotation without waiting an hour, [try two games with a three-minute timer](docs/GUIDE.md#verify-cards-and-rotation). This shortens the wait between games without speeding up drops.
 
 ## Installation
 
-Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu x64 DEB. The [installation guide](GUIDE.md#english) also covers portable builds, Linux AppImage and checksum verification.
+Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu x64 DEB. The [installation guide](docs/GUIDE.md#english) also covers portable builds, Linux AppImage and checksum verification.
 
-For **2.0.0-rc.5**, sign in to GitHub and download **IdleMaster-release** from a [successful test run](https://github.com/asalemo/idle-master-rust/actions/workflows/rust-desktop.yml?query=branch%3Atest%2Frc5). Test downloads expire after 14 days. Windows and Linux builds are unsigned. The macOS build is not notarized.
+Verify the **2.0.0** package against `SHA256SUMS.txt` before installing. Windows and Linux builds are unsigned. The macOS build is not notarized.
 
 <details>
 <summary>Build from source, command-line usage and session storage</summary>
 
 ## Build and verify
 
-From this directory with the [native prerequisites](#standalone-desktop-preview), run `node build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
+From this directory with the [native prerequisites](#standalone-desktop-preview), run `node scripts/build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
 
-Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle-master-rust/blob/test/rc5/packaging/README.md) cover trusted builds.
+Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle-master-rust/blob/release/2.0.0/packaging/README.md) cover trusted builds.
 
 ## Optional queue recovery
 
@@ -48,7 +48,7 @@ Use stable Rust (MSVC), Visual Studio C++ build tools and PowerShell. From the r
 ```powershell
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
-.\build-windows.ps1
+.\scripts\build-windows.ps1
 .\target\debug\idle-master-cli.exe --help
 ```
 
@@ -56,13 +56,13 @@ The script places the matching Steamworks DLL next to the executable. It only ru
 
 ## Standalone desktop preview
 
-Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# application or .NET runtime is required. Run `node build-native.mjs` from the repository root. This creates a development build under `target/native`. Keep the desktop executable, CLI and Steamworks library together. Use a graphical session with the Steam desktop client running under the same account for live tests.
+Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# application or .NET runtime is required. Run `node scripts/build-native.mjs` from the repository root. This creates a development build under `target/native`. Keep the desktop executable, CLI and Steamworks library together. Use a graphical session with the Steam desktop client running under the same account for live tests.
 
 | Target | Build prerequisites | Optional saved session |
 | --- | --- | --- |
 | Windows x64 | MSVC, Windows SDK, WebView2 | DPAPI |
 | macOS | Xcode command line tools | Keychain |
-| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](https://github.com/asalemo/idle-master-rust/blob/test/rc5/.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
+| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](https://github.com/asalemo/idle-master-rust/blob/release/2.0.0/.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
 
 Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 

@@ -1,6 +1,6 @@
 # Packaging and release checks
 
-Use a native build host. From the repository root run `node packaging/test.mjs`, then `node build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the seven packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
+Use a native build host. From the repository root run `node packaging/test.mjs`, then `node scripts/build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the seven packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
 
 | Host | Build prerequisite | Output and check |
 | --- | --- | --- |
