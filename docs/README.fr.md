@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Téléchargements](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](../README.md)
+[Téléchargements](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [English](../README.md)
 
 Idle Master lit vos badges Steam pour trouver les jeux qui ont encore des cartes à donner. Il signale à Steam que vous jouez à chacun de ces titres, à tour de rôle. Vous pouvez laisser le client Steam ouvert sans télécharger ni lancer les jeux eux-mêmes.
 
@@ -28,7 +28,7 @@ Pour voir la rotation sans attendre une heure, [essayez deux jeux avec un délai
 
 Choisissez le MSI sous Windows x64, le DMG sur Mac Apple Silicon ou le DEB sous Ubuntu x64. Le [guide d’installation](GUIDE.md#français) couvre aussi les versions portables, l’AppImage Linux et la vérification des fichiers.
 
-Vérifiez le fichier de la version **2.0.0** avec `SHA256SUMS.txt` avant installation. Les versions Windows et Linux ne sont pas signées. La version macOS n’est pas notariée.
+Vérifiez le fichier téléchargé avec `SHA256SUMS.txt` avant installation. Les versions Windows et Linux ne sont pas signées. La version macOS n’est pas notariée.
 
 ## Origine
 

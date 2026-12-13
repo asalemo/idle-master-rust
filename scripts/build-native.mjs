@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync, mkdtempSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { installer, checksum, packageVersions, signWindows } from '../packaging/installer.mjs'
+import { releaseNotes } from '../packaging/publish.mjs'
 import { notices } from '../packaging/notices.mjs'
 import { join, dirname } from 'node:path'
 
@@ -101,6 +102,8 @@ if (release) {
       // Portable packages keep all documentation in a single directory.
       const text = readFileSync(source, 'utf8').replace(/\]\((?:docs\/|\.\.\/)(?=README|GUIDE|LICENSE)/g, '](')
       writeFileSync(dest, text)
+    } else if (name === 'RELEASE.md') {
+      writeFileSync(dest, '# Idle Master Rust ' + version + '\n\n' + releaseNotes(version) + '\n')
     } else copyFileSync(source, dest)
   }
   notices(root, join(output, 'THIRD-PARTY-NOTICES.txt'))

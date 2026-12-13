@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync, mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { assemble, downloads } from './assemble.mjs'
+import { publish, verify, releaseNotes } from './publish.mjs'
+import { assemble, downloads, digest, packageNames } from './assemble.mjs'
 import { checksum } from './installer.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +14,7 @@ const { version } = JSON.parse(read('desktop/src-tauri/tauri.conf.json'))
 for (const path of ['Cargo.toml', 'desktop/src-tauri/Cargo.toml']) {
   assert.equal(read(path).match(/^version = "([^"]+)"$/m)?.[1], version, path)
 }
-for (const path of ['desktop/src/App.svelte', 'docs/GUIDE.md', 'README.md', 'docs/README.fr.md', 'docs/RELEASE.md']) {
+for (const path of ['desktop/src/App.svelte', 'docs/GUIDE.md']) {
   assert.ok(read(path).includes(version), path)
 }
 assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.1' })
@@ -87,7 +88,7 @@ const output = join(temp, 'bundle')
 try {
   assert.throws(() => assemble(temp, output), /seven packages/)
   for (const name of downloads) {
-    assert.ok(read('docs/RELEASE.md').includes(name))
+    assert.ok(releaseNotes(version).includes(name))
     const path = join(temp, name)
     writeFileSync(path, 'synthetic ' + name)
     checksum(path)
@@ -97,8 +98,63 @@ try {
   assert.throws(() => assemble(temp, output), /Mismatched checksum/)
   writeFileSync(changed, 'synthetic ' + downloads[0])
   assemble(temp, output)
-  assert.equal(readdirSync(output).length, 10)
-  assert.equal(readFileSync(join(output, 'SHA256SUMS.txt'), 'utf8').trim().split('\n').length, 9)
+  assert.deepEqual(readdirSync(output).sort(), [...downloads, 'SHA256SUMS.txt'].sort())
+  verify(output)
+  for (const extra of ['GUIDE.md', 'RELEASE.md', 'demo.mp4', 'extra.zip']) {
+    writeFileSync(join(output, extra), 'unexpected')
+    assert.throws(() => verify(output), /Unexpected release contents/)
+    rmSync(join(output, extra))
+  }
+  writeFileSync(join(output, 'SHA256SUMS.txt'), 'unexpected')
+  assert.throws(() => verify(output), /Incorrect checksum manifest/)
+
+  const next = '3.12.4'
+  const tag = 'v' + next
+  const files = packageNames(next)
+  const future = join(temp, 'future')
+  mkdirSync(future)
+  const sums = files.map(name => {
+    writeFileSync(join(future, name), 'next ' + name)
+    return digest(join(future, name)) + '  ' + name
+  })
+  writeFileSync(join(future, 'SHA256SUMS.txt'), sums.join('\n') + '\n')
+  for (const bad of ['v3.12.4-rc.1', 'v3.12.5', '3.12.4', 'v3.12.4+test']) {
+    assert.throws(() => publish(future, bad, assert.fail, next), /stable tag/)
+  }
+  const assets = [...verify(future, next)].map(([name, hash]) => ({
+    name, state: 'uploaded', digest: 'sha256:' + hash,
+  }))
+  let draft = true
+  const events = []
+  function mock(args, body) {
+    if (args[0] === 'api') {
+      events.push('check')
+      return JSON.stringify({ tag_name: tag, draft, prerelease: false, assets })
+    }
+    events.push(args[1])
+    if (args[1] === 'view') return '123'
+    if (args[1] === 'edit') { draft = false; return }
+    assert.ok(args.includes('--draft') && args.includes('--verify-tag'))
+    assert.deepEqual(args.slice(-8), assets.map(a => join(future, a.name)))
+    for (const a of assets) assert.ok(body.includes('/download/' + tag + '/' + a.name))
+    assert.doesNotMatch(body, /\.mp4|\/download\/v2\.0\.0\//)
+  }
+  const original = assets[0].digest
+  assets[0].digest = 'wrong'
+  assert.throws(() => publish(future, tag, mock, next), /Unverified GitHub asset/)
+  assert.equal(draft, true)
+  assets[0].digest = original
+  events.length = 0
+  publish(future, tag, mock, next)
+  assert.deepEqual(events, ['create', 'view', 'check', 'edit', 'check'])
+  const players = ['README.md', 'docs/README.fr.md'].map(path => {
+    const markdown = read(path)
+    assert.ok(markdown.includes('/releases/latest)'))
+    assert.doesNotMatch(markdown, /releases\/download\/.*\.mp4/)
+    return markdown.match(/^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]+$/m)?.[0]
+  })
+  assert.ok(players.every(Boolean) && players[0] !== players[1])
+  console.log('Release simulation passed: two players, seven packages, one manifest and verified draft')
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

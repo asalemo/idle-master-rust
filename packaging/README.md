@@ -1,6 +1,12 @@
 # Packaging and release checks
 
-Use a native build host. From the repository root run `node packaging/test.mjs`, then `node scripts/build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the seven packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
+Use a native build host. From the repository root run `node packaging/test.mjs`, then `node scripts/build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection contains seven packages and `SHA256SUMS.txt`. Documentation stays inside the packages. Branch builds never publish a release.
+
+## Stable releases
+
+Update the package versions, UI and guide. Use the existing layout in `docs/RELEASE.md` for the English summary and platform table. The build rewrites the download links from the version in the heading to the version in Tauri. Keep the two native video URLs in the READMEs.
+
+Run `node packaging/test.mjs` to simulate publication offline. A push of a matching stable tag such as `v2.1.0` triggers publication after all platform checks pass. Branch pushes, manual checks and prerelease tags cannot publish. The workflow verifies the exact eight filenames and checksums locally and on the draft before making it public. It does not overwrite existing releases. If verification fails, inspect the draft before retrying. GitHub provides source archives separately.
 
 | Host | Build prerequisite | Output and check |
 | --- | --- | --- |

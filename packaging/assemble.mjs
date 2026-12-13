@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const { version } = JSON.parse(readFileSync(join(root, 'desktop/src-tauri/tauri.conf.json'), 'utf8'))
-export const downloads = [
+export { version }
+export const packageNames = (version) => [
   'win32-x64.msi',
   'win32-x64.zip',
   'darwin-arm64.dmg',
@@ -16,7 +17,8 @@ export const downloads = [
   'linux-x64.tar.gz',
 ].map((suffix) => 'IdleMaster-' + version + '-' + suffix)
 
-const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+export const downloads = packageNames(version)
+export const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 export function assemble(source, destination) {
   const names = readdirSync(source, { withFileTypes: true })
@@ -33,11 +35,6 @@ export function assemble(source, destination) {
   }
   mkdirSync(destination)
   for (const name of downloads) copyFileSync(join(source, name), join(destination, name))
-  for (const name of ['GUIDE.md', 'RELEASE.md']) {
-    const doc = join(root, 'docs', name)
-    copyFileSync(doc, join(destination, name))
-    hashes.set(name, digest(doc))
-  }
   const lines = []
   for (const [name, hash] of hashes) {
     if (digest(join(destination, name)) !== hash) throw new Error('Copy failed for ' + name)
@@ -51,5 +48,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!source || !destination)
     throw new Error('Usage: node packaging/assemble.mjs <artifacts> <new directory>')
   assemble(source, destination)
-  console.log('Verified seven packages for ' + version + ' and included two guides and SHA256SUMS.txt')
+  console.log('Verified seven packages for ' + version + ' and SHA256SUMS.txt')
 }
