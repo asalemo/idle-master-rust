@@ -10,6 +10,8 @@ Open **Diagnostics → Library audit** to see why a game is missing from the que
 - The optional ten-minute cache saves confirmed counts as the scan progresses.
 - Diagnostics reports unreadable badge rows. Temporary network failures and Steam rate limits trigger bounded retries.
 
+[Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) (English) · [Audit de la bibliothèque](https://github.com/asalemo/idle-master-rust/wiki/Audit-de-la-bibliotheque) (français)
+
 ## Download
 
 | System | Installer | Portable |

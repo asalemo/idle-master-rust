@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Français](docs/README.fr.md)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) · [Français](docs/README.fr.md)
 
 Idle Master checks your Steam badges for games that still have trading cards left. It tells Steam you’re playing one of those games at a time, without downloading or opening the game itself. Keep the Steam client running.
 
