@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0
+# Idle Master Rust 2.1.0
 
 [Français](#français) · [English](#english)
 
@@ -24,7 +24,7 @@ Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
 
-**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.0.0-linux-x64.AppImage` puis `./IdleMaster-2.0.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
+**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.1.0-linux-x64.AppImage` puis `./IdleMaster-2.1.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
 
 ### Langue, affichage et mises à jour
 
@@ -67,13 +67,17 @@ Choisissez **Diagnostics** sur l’écran de connexion. L’application contrôl
 3. Pour vérifier le report, sélectionnez un jeu, fixez **3 min** et laissez deux passages se terminer sans baisse. Relancez le même jeu entre les passages. Le jeu reste visible et sort de la sélection pour 24 h. Utilisez **Réessayer maintenant** ou réintégrez-le individuellement. Une baisse remet les tentatives à zéro. Un saut manuel ne compte pas.
 4. **Statistiques** distingue les baisses de compteur des cartes vues dans l’inventaire. Les totaux du jour et de la semaine depuis lundi utilisent l’heure locale et les réceptions observées depuis l’ouverture ou enregistrées sur cet appareil. Le rythme horaire du passage exclut les pauses. **Boosters possibles** liste les jeux non privés dont le compteur vérifié est à zéro. Recherchez un titre ou un AppID. Seul [Steam](https://steamcommunity.com/tradingcards/faq/?l=french) confirme l’éligibilité.
 5. Le **Cache local des badges** est désactivé par défaut. Activez-le puis actualisez deux fois dans les 10 min. Les compteurs individuels réutilisés pour des lignes ambiguës sont indiqués dans Diagnostics. **Vérifier les compteurs**, la reprise automatique et le lancement utilisent des données fraîches. Les AppID, durées, baisses, tentatives et dernier compteur associés à une empreinte de compte restent utilisables 24 h. Les données expirées sont écartées à la lecture. Désactiver le cache efface la copie locale. Sans cache, l’apprentissage et les reports restent en mémoire uniquement.
-6. Pour essayer **Reprendre à l’ouverture**, mémorisez la session Rust et activez la sauvegarde de la file. Après un arrêt manuel, cochez à nouveau la reprise automatique, puis rouvrez l’application. Elle valide le compte et la sélection sauvegardée. Les jeux de cette file passent en premier parmi les 24 vérifications automatiques de compteurs manquants. Les jeux reportés sont écartés. Le nombre affiché indique combien de jeux restent admissibles, dans l’ordre sauvegardé. Si la file est vide, aucun autre jeu de la bibliothèque ne prend leur place. Cliquez sur **Annuler** pendant les 10 s ou laissez démarrer la file. Sans sauvegarde valide, aucun jeu ne démarre. **Arrêter** désactive la reprise automatique.
+6. Pour essayer **Reprendre à l’ouverture**, mémorisez la session Rust et activez la sauvegarde de la file. Après un arrêt manuel, cochez à nouveau la reprise automatique, puis rouvrez l’application. Elle valide le compte et la sélection sauvegardée. Les jeux de cette file passent en premier parmi les vérifications automatiques de compteurs manquants. Les jeux reportés sont écartés. Le nombre affiché indique combien de jeux restent admissibles, dans l’ordre sauvegardé. Si la file est vide, aucun autre jeu de la bibliothèque ne prend leur place. Cliquez sur **Annuler** pendant les 10 s ou laissez démarrer la file. Sans sauvegarde valide, aucun jeu ne démarre. **Arrêter** désactive la reprise automatique.
 
 ### Sessions et compteurs
 
 1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage sauf si vous activez la lecture des badges ou la reprise de la file à l’ouverture.
 2. Steam vérifie la session choisie à la lecture. Si elle est absente ou refusée, sélectionnez une autre source, le QR code ou la saisie manuelle. L’application ne change jamais de source en cas d’erreur. Le bouton **Arrêter** interrompt la lecture.
-3. Après la liste, la barre de progression indique les contrôles individuels. L’application espace les requêtes et vérifie automatiquement jusqu’à 24 compteurs incomplets de jeux non privés. Dans **Diagnostics**, consultez les compteurs confirmés, ceux encore inconnus et les vérifications différées. **Vérifier les compteurs** effectue une passe complète.
+3. Dans **Diagnostics → Audit de la bibliothèque**, sélectionnez **Inclure les jeux du compte** pour comparer les badges aux jeux que Steam renvoie. Les titres privés restent masqués. Pour les retrouver, filtrez par jeux privés ou cherchez un AppID exact. Une absence de badge ne prouve pas qu’il reste zéro carte. Saisissez un AppID et cliquez sur **Vérifier cet AppID** pour une lecture directe, sans lancement ni changement de file. Si la liste du compte est indisponible, les résultats couvrent les badges et les installations locales détectées.
+
+   Pendant la lecture, **Terminer avec ces résultats** garde les vérifications déjà faites. Le cache facultatif mémorise chaque compteur confirmé pendant dix minutes. Une interruption réseau temporaire relance la requête concernée. En cas de limitation, le moteur attend jusqu’à deux fois, avec un maximum de 120 s par attente. Si Steam demande davantage, réessayez plus tard.
+
+   Après la liste, la barre de progression indique les contrôles individuels. L’application espace les requêtes et vérifie automatiquement tous les compteurs incomplets de jeux non privés. Dans **Diagnostics**, consultez les compteurs confirmés, ceux encore inconnus et les vérifications différées. **Vérifier les compteurs** effectue une passe complète.
 4. Seuls les nombres confirmés entrent dans le total. Un zéro écarte le jeu. Un compteur illisible reste inconnu. Au démarrage, seuls les compteurs manquants de la sélection sont revérifiés avant la mise en file.
 
 ### Confidentialité, reprise et erreurs
@@ -116,7 +120,7 @@ Choose any of ten languages using the gear icon. The interface switches immediat
 
 Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This build uses manual downloads. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
-**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.0.0-linux-x64.AppImage`, then `./IdleMaster-2.0.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
+**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.1.0-linux-x64.AppImage`, then `./IdleMaster-2.1.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
 
 ### Diagnostics without signing in
 
@@ -154,7 +158,11 @@ To open the library directly next time, choose **Saved session**, enable **Read 
 
 When you choose **Remember on this device**, wait for the badge scan to finish. **Diagnostics** confirms when the session is saved and when Steam accepts it on a later visit.
 
-After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks up to 24 non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
+Open **Diagnostics → Library audit** and choose **Include account games** to compare badges with the games Steam returns. Private titles stay hidden. Filter by private games or search for an exact AppID. A missing badge does not establish zero remaining drops. Enter an AppID and choose **Check this AppID** for a direct read without launching or changing the queue. If Steam cannot return the account list, results cover badge pages and detected local installations.
+
+**Finish with current results** keeps completed checks. The optional cache saves each confirmed counter for ten minutes. Temporary network failures retry the affected request. Rate limits allow up to two waits of at most 120 seconds each. If Steam asks for longer, try again later.
+
+After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks all non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
 
 ### Rotation and statistics
 
@@ -163,7 +171,7 @@ After the list loads, the progress bar tracks individual checks. Idle Master spa
 3. To test deferral, select one game, set **3 min**, and complete two passes with no drops, starting it again between passes. It stays visible but leaves the selection for 24 h. Choose **Retry now** or add the game individually. Progress resets attempts. Manual skips do not count.
 4. **Statistics** separates badge decreases from new inventory cards. Today and week since Monday use local time and receipts since launch or saved on this device. The hourly rate excludes pauses. **Possible booster packs** lists non-private games with explicit zero counts. Search by name or AppID. Only [Steam](https://steamcommunity.com/tradingcards/faq/) confirms eligibility.
 5. **Local badge cache** defaults to off. Enable it and refresh twice within 10 min. Diagnostics shows reused individual counts for ambiguous rows. **Check counters**, automatic recovery and live starts always get fresh data. AppIDs, durations, drops, attempts and last counts linked to an account fingerprint are usable for 24 h. Expired data is discarded on read. Disabling the cache erases the stored copy. Without it, learning and deferrals last only in memory.
-6. To test **Resume on open**, remember a Rust session and enable queue saving. After a manual stop, re-enable automatic recovery and reopen the app. It verifies the account and saved selection. Saved games get priority within the 24 automatic checks for missing counters. The displayed count excludes deferred games and the remaining games keep their saved order. If none qualify, no other library game replaces them. Choose **Cancel** within 10 s or let the pass begin. Without a valid snapshot no game starts. **Stop** disables automatic recovery.
+6. To test **Resume on open**, remember a Rust session and enable queue saving. After a manual stop, re-enable automatic recovery and reopen the app. It verifies the account and saved selection. Saved games get priority within the automatic checks for missing counters. The displayed count excludes deferred games and the remaining games keep their saved order. If none qualify, no other library game replaces them. Choose **Cancel** within 10 s or let the pass begin. Without a valid snapshot no game starts. **Stop** disables automatic recovery.
 
 ### Privacy, recovery and errors
 

@@ -150,6 +150,8 @@ try {
           await new Promise((resolve) => (finish = resolve))
           return
         }
+        if (args.policy?.lookup) return send({type:'lookup',scope:'a'.repeat(64),id:args.policy.lookup,count:0,detail:'confirmed'})
+        if (args.policy?.owned) return send({type:'owned',scope:'a'.repeat(64),games:[{id:505,name:'Owned extra',detail:'unlisted'}]})
         if (args.action === 'diagnose')
           send({ type: 'diagnosis', id: 9876, detail: 'missing', count: null })
         const ids = [101, 102, 103, 107, 108, 109, 110, 111]
@@ -174,6 +176,10 @@ try {
           send({ type: 'catalog', games: games.slice(0, 3), unknown: 18, private: 1, running: 0 })
           send({ type: 'verifying', index: 2, total: 18 })
           if (!(await new Promise((resolve) => (finish = window.finishPreview = resolve)))) return
+        }
+        if (args.action === 'preview') {
+          send({type:'parsed',broken:1})
+          send({type:'library',scope:'a'.repeat(64),rows:[{id:301,name:'Read only',detail:'complete',count:0},{id:302,detail:'hidden'}],hits:{}})
         }
         send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: window.running ?? 0,
           scope: 'a'.repeat(64), publicIds: ids, cached: Object.keys(args.policy?.counters ?? {}).length,
@@ -785,6 +791,15 @@ try {
   await button(fr.start).waitFor()
   assert.equal(await page.evaluate(() => window.policy.counters[101][0]),4)
   await tab(fr.diag)
+  const libraryPanel = page.locator('details').filter({hasText:fr.auditTitle})
+  await libraryPanel.locator('summary').click()
+  await libraryPanel.getByText(fr.badRows + ' · 1').waitFor()
+  await click(fr.loadOwned)
+  await libraryPanel.getByText('Owned extra',{exact:false}).waitFor()
+  await libraryPanel.getByLabel('AppID',{exact:true}).fill('505')
+  await click(fr.lookup)
+  await libraryPanel.getByText('AppID 505 · ' + fr.cards + ' · 0').waitFor()
+  await libraryPanel.locator('summary').click()
   await click(fr.check)
   await button(fr.start).waitFor()
   assert.deepEqual(await page.evaluate(() => window.policy.counters),{})

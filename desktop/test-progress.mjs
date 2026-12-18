@@ -58,3 +58,14 @@ assert.deepEqual(resumeSelection(savedOrder, library, new Set([4])).map(g => g.i
 assert.deepEqual(resumeSelection(savedOrder, library, new Set([5, 4, 1])), [])
 assert.deepEqual(resumeSelection([], library, new Set()), [])
 console.log('Scoped cache, cooldown, profile inputs and calendar boundaries passed')
+
+import { validApp, mergeOwned, filterAudit } from './src/audit.js'
+for (const value of ['0','-1','1e2','01','4294967296','123abc']) assert.equal(validApp(value),false)
+assert.equal(validApp('4294967295'),true)
+const audit = mergeOwned([{id:1,detail:'hidden'},{id:2,detail:'complete',count:0}],
+  [{id:1,name:'secret'},{id:2,name:'Visible',detail:'unlisted'},{id:3,name:'Extra',detail:'unlisted'}])
+assert.equal(JSON.stringify(audit).includes('secret'), false)
+assert.equal(filterAudit(audit,'','all').length,2)
+assert.equal(filterAudit(audit,'1','all')[0].detail,'hidden')
+assert.equal(filterAudit(audit,'vis','complete')[0].count,0)
+assert.equal(filterAudit(audit,'','unlisted')[0].id,3)

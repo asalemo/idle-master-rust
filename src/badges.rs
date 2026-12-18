@@ -17,7 +17,7 @@ pub struct Badge {
 
 // Public Steam event badge IDs, not playable games. Do not infer this from an
 // empty counter or a translated title: an ordinary game may have either.
-fn sale_badge(id: u32) -> bool {
+pub(crate) fn sale_badge(id: u32) -> bool {
     matches!(id, 2_861_690 | 2_861_720) // Summer and Winter Sale 2024
 }
 
@@ -29,6 +29,7 @@ pub fn separate_sales(items: &mut BTreeMap<u32, Badge>) -> usize {
 
 #[derive(Default)]
 struct Page {
+    broken: usize,
     games: BTreeMap<u32, Badge>,
     last: u32,
 }
@@ -70,14 +71,24 @@ fn parse(html: &str) -> Result<Page> {
         }
     }
     let overlay = select("a.badge_row_overlay");
+    let fallback = select("a[href*='/gamecards/']");
     let title = select(".badge_title");
     let count = select(".progress_info_bold");
     for row in doc.select(&select(".badge_row")) {
         let Some(url) = row
             .select(&overlay)
-            .next()
-            .and_then(|el| base.join(el.attr("href")?).ok())
+            .chain(row.select(&fallback))
+            .filter_map(|el| base.join(el.attr("href")?).ok())
+            .find(|url| {
+                url.host_str() == Some("steamcommunity.com") && url.path().contains("/gamecards/")
+            })
         else {
+            if row.value().classes().any(|c| c == "game")
+                || row.select(&count).next().is_some()
+                || row.select(&fallback).next().is_some()
+            {
+                page.broken += 1;
+            }
             continue;
         };
         if url.query_pairs().any(|(k, v)| k == "border" && v == "1") {
@@ -87,9 +98,11 @@ fn parse(html: &str) -> Result<Page> {
             continue;
         };
         let Ok(id) = tail.trim_end_matches('/').parse::<u32>() else {
+            page.broken += 1;
             continue;
         };
         if id == 0 {
+            page.broken += 1;
             continue;
         }
         let title = row
@@ -203,11 +216,23 @@ fn read(client: &Client, id: u64, cookie: &HeaderValue, index: u32) -> Result<Pa
         id,
         cookie,
         format!("badges/?l=english&p={index}"),
+        true,
     )?)
 }
-fn html(client: &Client, id: u64, cookie: &HeaderValue, path: String) -> Result<String> {
+fn html(
+    client: &Client,
+    id: u64,
+    cookie: &HeaderValue,
+    path: String,
+    scanning: bool,
+) -> Result<String> {
     let url = format!("https://steamcommunity.com/profiles/{id}/{path}");
-    let response = crate::guard::request(|| client.get(&url).header(COOKIE, cookie.clone()))?;
+    let make = || client.get(&url).header(COOKIE, cookie.clone());
+    let response = if scanning {
+        crate::guard::scan_request(make)
+    } else {
+        crate::guard::request(make)
+    }?;
     match response.status().as_u16() {
         200 => (),
         301..=399 | 401 | 403 => {
@@ -247,18 +272,19 @@ impl Web {
         Ok(self.inspect(app)?.0)
     }
     pub fn inspect(&self, app: u32) -> Result<(Option<u32>, &'static str)> {
-        individual(&self.game_page(app)?)
+        individual(&self.game_page(app, true)?)
     }
     pub fn sample(&self, app: u32) -> Result<(Option<u32>, Option<crate::insights::Playtime>)> {
-        let doc = Html::parse_document(&self.game_page(app)?);
+        let doc = Html::parse_document(&self.game_page(app, false)?);
         Ok((counter(&doc)?.0, playtime(&doc)))
     }
-    fn game_page(&self, app: u32) -> Result<String> {
+    fn game_page(&self, app: u32, scanning: bool) -> Result<String> {
         html(
             &self.client,
             self.id,
             &self.cookie,
             format!("gamecards/{app}/?l=english"),
+            scanning,
         )
     }
 }
@@ -386,8 +412,19 @@ pub fn scan_with(
         std::thread::sleep(Duration::from_millis(750));
         let next = read(&client, id, &cookie, index)?;
         page.last = page.last.max(next.last);
+        page.broken += next.broken;
         page.games.extend(next.games);
         crate::queue::scan_progress(index, page.last);
+    }
+    if !check_only {
+        println!(
+            "Badge pages: {index}. Unique games: {}. Unrecognized rows: {}.",
+            page.games.len(),
+            page.broken
+        );
+        crate::queue::event(
+            serde_json::json!({"type":"parsed","broken":page.broken,"pages":index}),
+        );
     }
     Ok((Web { id, cookie, client }, page.games, index))
 }
@@ -533,4 +570,19 @@ fn restrict_redirects_to_steam_badges() {
     ] {
         assert!(!badge_redirect(&Url::parse(url).unwrap()));
     }
+}
+
+#[test]
+fn audit_detects_broken_game_rows_and_recovers_alternate_links() {
+    let page = parse(
+        r#"<div class="badge_row"><a href="/id/x/gamecards/19"></a></div>
+ <div class="badge_row"><a class="badge_row_overlay" href="/gamecards/x"></a></div>
+ <div class="badge_row"><div class="progress_info_bold"></div></div>
+ <div class="badge_row"><a href="/gamecards/10?border=1"></a></div>
+ <div class="badge_row"><a href="/badges/10"></a></div>"#,
+    )
+    .unwrap();
+    assert!(page.games.contains_key(&19));
+    assert_eq!(page.games.len(), 1);
+    assert_eq!(page.broken, 2);
 }

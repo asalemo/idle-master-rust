@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/a893d142-f0fe-4da8-86f0-b4a5bf83dc16
 
 *Démonstration de 20 secondes avec des jeux et un compte simulés.*
 
+Dans **Diagnostics → Audit de la bibliothèque**, comparez les badges aux jeux que Steam renvoie sur demande. Recherchez un titre ou un AppID et filtrez par motif d’exclusion. Vous pouvez vérifier un AppID sans modifier la file ou terminer la lecture progressive en conservant les résultats déjà confirmés.
+
 ## Premier essai
 
 Connectez-vous avec Steam Guard ou reprenez votre session mémorisée. Cliquez sur **Lire les badges**, choisissez une pochette, puis **Sélectionner ce jeu seul** et **Démarrer**. La barre du bas indique le jeu actif et le temps écoulé depuis le dernier changement du compteur.

@@ -130,6 +130,8 @@ Output lists AppID, remaining drops and game title. Foil badges and confirmed ze
 
 ### Diagnose unknown counts
 
+In **Diagnostics → Library audit**, compare scanned badges with the games Steam returns on request. Search by title or AppID, filter by exclusion reason, or check an individual AppID without changing the queue. The desktop preview checks missing counters progressively. You can finish early and keep the results already confirmed.
+
 Known event badges are excluded separately. The [Summer Sale 2024](https://www.steamcardexchange.net/index.php?gamepage-appid-2861690) and [Winter Sale 2024](https://www.steamcardexchange.net/index.php?gamepage-appid-2861720) have distinct badge IDs. A missing counter alone never classifies another title as an event.
 
 The `badges` and `queue` commands check up to 24 missing, empty or unrecognized counters after the privacy check. Requests are spaced out. The desktop rechecks only selected games with missing counts when you start a pass. Confirmed zeroes leave the queue. An unreadable badge remains unknown and is excluded from the total. Run `cargo run --locked -- diagnose` for a full read-only comparison, including deferred checks. Use `--desktop` for the Windows C# source.

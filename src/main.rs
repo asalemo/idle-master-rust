@@ -8,6 +8,7 @@ mod badges;
 mod game;
 mod insights;
 mod inventory;
+mod library;
 mod queue;
 mod worker;
 use std::{process::ExitCode, time::Duration};

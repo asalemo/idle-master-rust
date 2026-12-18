@@ -51,6 +51,13 @@ fn clear_memory(window: WebviewWindow, state: State<'_, Control>) {
 }
 
 #[tauri::command]
+fn finish_scan(window: WebviewWindow, state: State<'_, Control>) -> Result<(), ()> {
+    qr::main_only(&window).map_err(|_| ())?;
+    let mut session = state.lock().map_err(|_| ())?;
+    writeln!(session.pipe.as_mut().ok_or(())?, "finish_scan").map_err(|_| ())
+}
+
+#[tauri::command]
 fn continue_queue(window: WebviewWindow, state: State<'_, Control>) -> Result<(), ()> {
     qr::main_only(&window).map_err(|_| ())?;
     let mut session = state.lock().map_err(|_| ())?;
@@ -297,6 +304,7 @@ fn main() {
             preflight::check_files,
             preflight::local_check,
             continue_queue,
+            finish_scan,
             system::background,
             system::launch_at_login,
             session_sources,

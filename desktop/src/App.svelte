@@ -1,4 +1,27 @@
 <script>
+  import Audit from './Audit.svelte'
+  import { mergeOwned } from './audit.js'
+  let rows = [], auditScope = '', broken = 0, partial = false, lookupResult = null
+  function resetAudit() {
+    rows = []
+    auditScope = ''
+    lookupResult = null
+    partial = false
+    broken = 0
+  }
+  async function inspectLibrary(options) {
+    if (job || !plan?.scope || plan.scope !== auditScope) return
+    const events = new Channel()
+    events.onmessage = update
+    job = 'inspect'
+    stopping = false
+    lookupResult = null
+    try {
+      await invoke('execute', { action:'diagnose', session, token:'', remember:false, minutes, events,
+        policy:{...options, scope:plan.scope}, inventory:false, notification:null, selection:[[],false], recovery:null })
+    } catch { if (!stopping) log(t.failed,true) }
+    finally { job = ''; stopping = false; scan = null }
+  }
   import { onMount, onDestroy, tick } from 'svelte'
   import { Channel, invoke } from '@tauri-apps/api/core'
   import {
@@ -582,6 +605,7 @@
     ].slice(0, 100)
   }
   function resetSession() {
+    resetAudit()
     boosters = []
     boosterQuery = ''
     passBase = {}
@@ -630,6 +654,46 @@
     excluded = new Set(excluded)
   }
   function update(e) {
+    if (e.type === 'parsed') {
+      if (!stopping && job !== 'run') {
+        resetAudit()
+        broken = e.broken
+        if (broken) log(t.badRows + ' · ' + broken, true)
+      }
+      return
+    }
+    if (e.type === 'library') {
+      if (stopping) return
+      auditScope = e.scope
+      rows = e.rows
+      if (cacheEnabled) {
+        cache = cleanCache({scope:e.scope, counters:e.hits, history:cache.scope === e.scope ? cache.history : {}})
+        persistCache()
+      }
+      return
+    }
+    if (['owned','inspected','lookup'].includes(e.type)) {
+      if (stopping || e.scope !== auditScope) return
+      if (e.type === 'owned') {
+        partial = !Array.isArray(e.games)
+        if (!partial) rows = mergeOwned(rows,e.games)
+      } else if (e.type === 'lookup') {
+        lookupResult = e
+        if (e.detail === 'hidden') rows = mergeOwned(rows,[{id:e.id,detail:'hidden'}])
+      } else {
+        const row = rows.find(row => row.id === e.id)
+        if (row && row.detail !== 'hidden') {
+          row.count = e.count
+          row.detail = e.count == null ? e.detail : e.count === 0 ? 'complete' : 'confirmed'
+          rows = rows
+          if (e.stamp && cacheEnabled && cache.scope === e.scope) {
+            cache.counters[e.id] = e.stamp
+            persistCache()
+          }
+        }
+      }
+      return
+    }
     if (stopping && ['scan', 'verifying', 'plan', 'catalog', 'recovery'].includes(e.type)) return
     if (e.type === 'catalog') {
       if (job === 'preview' && !plan) {
@@ -668,6 +732,7 @@
     if (e.type === 'plan') {
       pendingCatalog = false
       cache = forPlan(cache, e, job === 'run')
+      if (auditScope && auditScope !== e.scope) resetAudit()
       if (job === 'run') passBase = { ...cache.history }
       persistCache()
       boosters = e.boosters ?? []
@@ -828,6 +893,8 @@
       }
       if (e.reason === 'complete') game.count = 0
       if (e.reason === 'private') {
+        rows = mergeOwned(rows,[{id:e.id,detail:'hidden'}])
+        if (lookupResult?.id === e.id) lookupResult = null
         lastIssue = ''
         notice = ''
         history = []
@@ -1076,7 +1143,7 @@
     <label class="setting">
       <span>{t.cache}<small>{t.cacheHint}</small></span>
       <input type="checkbox" class="switch" aria-label={t.cache} disabled={!!job} checked={cacheEnabled}
-        on:change={(e) => { cacheEnabled = e.currentTarget.checked; persistCache() }} />
+        on:change={(e) => { cacheEnabled = e.currentTarget.checked; cache = {...cache,counters:{}}; persistCache() }} />
     </label>
     <label class="setting">
       <span>{t.localHistory}<small>{t.historyHint}</small></span>
@@ -1133,7 +1200,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0</span>
+      <span>Idle Master · 2.1.0</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -1394,6 +1461,10 @@
                 <dd>{num(n, language)}</dd>
               </div>{/each}
           </dl>
+          {#if auditScope}
+            <Audit {rows} {t} busy={!!job || unavailable || plan.scope !== auditScope} request={inspectLibrary}
+              {broken} {partial} result={lookupResult} {postponed} {excluded}/>
+          {/if}
           <div class="heading">
             <h2>{t.events}</h2>
             <button
@@ -1789,6 +1860,9 @@
         {/if}
         <div class="actions">
           {#if job}
+            {#if scan?.type === 'verifying' && (job === 'preview' || job === 'diagnose')}
+              <button disabled={stopping} on:click={() => invoke('finish_scan').catch(() => log(t.failed,true))}>{t.finishScan}</button>
+            {/if}
             {#if active}<button disabled={stopping || skipping} on:click={skip}
                 ><SkipForward />{t.skip}</button
               >{/if}

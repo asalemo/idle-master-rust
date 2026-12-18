@@ -36,6 +36,9 @@ fn private_ids(body: &[u8]) -> Result<HashSet<u32>> {
 }
 
 fn privacy(web: &Web) -> Result<HashSet<u32>> {
+    read_privacy(web, true)
+}
+fn read_privacy(web: &Web, scanning: bool) -> Result<HashSet<u32>> {
     let token = web
         .cookie
         .to_str()
@@ -53,7 +56,12 @@ fn privacy(web: &Web) -> Result<HashSet<u32>> {
     )
     .unwrap();
     url.query_pairs_mut().append_pair("access_token", token);
-    let response = crate::guard::request(|| client.get(url.clone()))?;
+    let make = || client.get(url.clone());
+    let response = if scanning {
+        crate::guard::scan_request(make)
+    } else {
+        crate::guard::request(make)
+    }?;
     match response.status().as_u16() {
         200 => (),
         401 | 403 => return Err("Steam denied privacy access. Renew the Steam Community session."),
@@ -137,6 +145,7 @@ pub fn enable_inventory() {
 }
 static SKIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static ORDER: std::sync::OnceLock<(Vec<u32>, bool)> = std::sync::OnceLock::new();
+static FINISH: AtomicBool = AtomicBool::new(false);
 static CONTINUE: AtomicBool = AtomicBool::new(false);
 fn pause_enabled() -> bool {
     ORDER.get().is_some_and(|(_, pause)| *pause) && !CONTINUE.load(Ordering::Relaxed)
@@ -191,7 +200,9 @@ pub fn connect() {
     UI.store(true, Ordering::Relaxed);
     std::thread::spawn(|| {
         for line in std::io::stdin().lines().map_while(|r| r.ok()) {
-            if line == "continue" {
+            if line == "finish_scan" {
+                FINISH.store(true, Ordering::Relaxed);
+            } else if line == "continue" {
                 CONTINUE.store(true, Ordering::Relaxed);
             } else if let Some(id) = line.strip_prefix("skip ").and_then(|v| v.parse().ok()) {
                 SKIP.store(id, Ordering::Relaxed)
@@ -202,7 +213,7 @@ pub fn connect() {
         STOP.store(true, Ordering::Relaxed);
     });
 }
-fn event(data: serde_json::Value) {
+pub(crate) fn event(data: serde_json::Value) {
     if UI.load(Ordering::Relaxed) {
         println!("{data}")
     }
@@ -222,11 +233,18 @@ struct Checks {
     deferred: usize,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum CheckMode {
+    Limited,
+    Progressive,
+    Diagnose,
+}
+
 fn verify_counts(
     items: &mut BTreeMap<u32, badges::Badge>,
     private: &HashSet<u32>,
     selection: Option<&HashSet<u32>>,
-    diagnose: bool,
+    mode: CheckMode,
     priority: &[u32],
     mut inspect: impl FnMut(u32) -> Result<(Option<u32>, &'static str)>,
 ) -> Result<Checks> {
@@ -247,33 +265,40 @@ fn verify_counts(
         }
         candidates.push((id, reason, badge));
     }
-    if !diagnose && selection.is_none() {
-        // Give the saved queue first use of the same bounded request budget.
+    if mode != CheckMode::Diagnose && selection.is_none() {
+        // Prioritize saved games, even if the user ends a scan early.
         // Stable ordering keeps other unknown badges in their original order.
         if !priority.is_empty() && !candidates.is_empty() {
             let ranks = queue_ranks(priority);
             candidates.sort_by_key(|(id, _, _)| ranks.get(id).copied().unwrap_or(usize::MAX));
         }
-        result.deferred = candidates.len().saturating_sub(AUTO_CHECK_LIMIT);
-        candidates.truncate(AUTO_CHECK_LIMIT);
+        if mode == CheckMode::Limited {
+            result.deferred = candidates.len().saturating_sub(AUTO_CHECK_LIMIT);
+            candidates.truncate(AUTO_CHECK_LIMIT);
+        }
     }
     let total = candidates.len();
     for (id, reason, badge) in candidates {
+        if selection.is_none() && FINISH.load(Ordering::Relaxed) {
+            result.deferred += total - result.checked;
+            break;
+        }
         event(json!({"type":"verifying","index":result.checked,"total":total}));
         let (count, detail) = inspect(id)?;
         badge.remaining = count;
+        badge.issue = Some(detail);
         result.checked += 1;
         result.resolved += usize::from(count.is_some());
-        if diagnose {
+        if mode == CheckMode::Diagnose {
             println!("AppID {id}: list {reason}, individual {detail} {count:?}");
         }
-        if diagnose || count.is_none() {
+        if mode == CheckMode::Diagnose || count.is_none() {
             event(
                 json!({"type":"diagnosis","id":id,"name":badge.title,"reason":reason,"detail":detail,"count":count}),
             );
         }
     }
-    if total > 0 {
+    if total > 0 && result.checked == total {
         event(json!({"type":"verifying","index":total,"total":total}));
     }
     Ok(result)
@@ -294,7 +319,7 @@ fn inspect_paced(web: &Web, id: u32) -> Result<(Option<u32>, &'static str)> {
 
 pub fn verify_summary(web: &Web, items: &mut BTreeMap<u32, badges::Badge>) -> Result<()> {
     if items.values().any(|b| b.remaining.is_none()) {
-        verify_counts(items, &privacy(web)?, None, false, &[], |id| {
+        verify_counts(items, &privacy(web)?, None, CheckMode::Limited, &[], |id| {
             inspect_paced(web, id)
         })?;
     }
@@ -462,11 +487,43 @@ pub fn start_with(
         .then(crate::guard::exclusive)
         .transpose()?;
     let pending = remember.then(|| value.clone());
-    let (web, mut items, _) = badges::scan_with(false, value)?;
+    let policy = insights::options();
+    let lookup =
+        diagnose && !live && !remember && (policy["lookup"].is_number() || policy["owned"] == true);
+    let (web, mut items, _) = badges::scan_with(lookup, value)?;
+    let scope = insights::scope(web.id);
+    if lookup {
+        if policy["scope"] != scope {
+            return Err("Steam session changed. Refresh badges.");
+        }
+        let private = privacy(&web)?;
+        if policy["owned"] == true {
+            let games = crate::library::owned(&web, &private);
+            event(json!({"type":"owned","games":games.ok(),"scope":scope}));
+        } else {
+            let id = policy["lookup"]
+                .as_u64()
+                .and_then(|v| u32::try_from(v).ok())
+                .filter(|v| *v > 0)
+                .ok_or("Invalid AppID")?;
+            let (count, detail) = if private.contains(&id) {
+                (None, "hidden")
+            } else if badges::sale_badge(id) {
+                (None, "sales")
+            } else {
+                inspect_paced(&web, id)?
+            };
+            event(json!({"type":"lookup","scope":scope,"id":id,"count":count,"detail":detail}));
+        }
+        return Ok(());
+    }
+    let events = items
+        .iter()
+        .filter(|(id, _)| badges::sale_badge(**id))
+        .map(|(&id, b)| (id, b.title.clone()))
+        .collect::<BTreeMap<_, _>>();
     let sales = badges::separate_sales(&mut items);
     let private = privacy(&web)?;
-    let policy = insights::options();
-    let scope = insights::scope(web.id);
     if live
         && policy["scope"]
             .as_str()
@@ -486,6 +543,18 @@ pub fn start_with(
         .load(Ordering::Relaxed)
         .then(crate::activity::installed)
         .flatten();
+    if !live && UI.load(Ordering::Relaxed) {
+        let active = crate::activity::active(&crate::activity::Monitor::default());
+        let rows = crate::library::rows(
+            &items,
+            &events,
+            &private,
+            active.as_ref(),
+            installed.as_ref(),
+            &hits,
+        );
+        event(json!({"type":"library","scope":scope,"rows":rows,"hits":hits}));
+    }
     // Let the user browse the known games while the worker checks missing counts.
     // Only the final plan may be selected, restored, or started.
     if UI.load(Ordering::Relaxed)
@@ -520,7 +589,13 @@ pub fn start_with(
         &mut items,
         &private,
         selection.as_ref(),
-        diagnose,
+        if diagnose {
+            CheckMode::Diagnose
+        } else if !live && UI.load(Ordering::Relaxed) {
+            CheckMode::Progressive
+        } else {
+            CheckMode::Limited
+        },
         preview.as_deref().unwrap_or_default(),
         |id| {
             let result = inspect_paced(&web, id)?;
@@ -529,6 +604,11 @@ pub fn start_with(
                 && let Some(n) = result.0
             {
                 counters.insert(id, (n, insights::now()));
+            }
+            if !live {
+                event(
+                    json!({"type":"inspected","scope":scope,"id":id,"count":result.0,"detail":result.1,"stamp":counters.get(&id)}),
+                );
             }
             Ok(result)
         },
@@ -580,6 +660,17 @@ pub fn start_with(
     if UI.load(Ordering::Relaxed) {
         if let Some((ids, _)) = ORDER.get() {
             selected(&mut queue, ids);
+        }
+        if !live {
+            let rows = crate::library::rows(
+                &items,
+                &events,
+                &private,
+                active.as_ref(),
+                installed.as_ref(),
+                &hits,
+            );
+            event(json!({"type":"library","scope":scope,"rows":rows,"hits":counters}));
         }
         let games = cards_for_ui(&queue, &items, installed.as_ref());
         event(
@@ -728,7 +819,7 @@ impl Engine for Steam<'_> {
         Ok(!self.cancelled())
     }
     fn public(&self, id: u32) -> Result<bool> {
-        Ok(!privacy(self.0)?.contains(&id))
+        Ok(!read_privacy(self.0, false)?.contains(&id))
     }
     fn count(&self, id: u32) -> Result<Option<u32>> {
         self.0.count(id)
@@ -1199,7 +1290,7 @@ mod tests {
         items.get_mut(&5).unwrap().issue = Some("empty");
         let private = HashSet::from([2]);
         let mut seen = Vec::new();
-        let result = verify_counts(&mut items, &private, None, false, &[], |id| {
+        let result = verify_counts(&mut items, &private, None, CheckMode::Limited, &[], |id| {
             seen.push(id);
             Ok(match id {
                 3 => (Some(0), "confirmed"),
@@ -1242,10 +1333,17 @@ mod tests {
         let private = HashSet::from([39]);
         let mut seen = Vec::new();
         let saved = [39, 40, 37, 38, 40, 99];
-        let checks = verify_counts(&mut items, &private, None, false, &saved, |id| {
-            seen.push(id);
-            Ok(((id == 40).then_some(4), "confirmed"))
-        })
+        let checks = verify_counts(
+            &mut items,
+            &private,
+            None,
+            CheckMode::Limited,
+            &saved,
+            |id| {
+                seen.push(id);
+                Ok(((id == 40).then_some(4), "confirmed"))
+            },
+        )
         .unwrap();
         assert_eq!(&seen[..4], &[40, 38, 1, 2]);
         assert_eq!(seen.len(), AUTO_CHECK_LIMIT);
@@ -1257,23 +1355,54 @@ mod tests {
     }
 
     #[test]
+    fn progressive_preview_continues_after_twenty_four_and_skips_private() {
+        let mut items = test_badges(40);
+        let mut seen = Vec::new();
+        let checks = verify_counts(
+            &mut items,
+            &HashSet::from([39]),
+            None,
+            CheckMode::Progressive,
+            &[40],
+            |id| {
+                seen.push(id);
+                Ok((Some(0), "confirmed"))
+            },
+        )
+        .unwrap();
+        assert_eq!(seen.first(), Some(&40));
+        assert_eq!(
+            (checks.checked, checks.resolved, checks.deferred),
+            (39, 39, 0)
+        );
+        assert!(!seen.contains(&39));
+    }
+
+    #[test]
     fn automatic_limit_does_not_hide_selected_or_manually_checked_games() {
         let mut items = test_badges(30);
         let private = HashSet::new();
-        let auto = verify_counts(&mut items, &private, None, false, &[], |_| {
+        let auto = verify_counts(&mut items, &private, None, CheckMode::Limited, &[], |_| {
             Ok((None, "empty"))
         })
         .unwrap();
         assert_eq!((auto.checked, auto.deferred), (24, 6));
         let selected = HashSet::from([30]);
-        let run = verify_counts(&mut items, &private, Some(&selected), false, &[], |id| {
-            assert_eq!(id, 30);
-            Ok((Some(3), "confirmed"))
-        })
+        let run = verify_counts(
+            &mut items,
+            &private,
+            Some(&selected),
+            CheckMode::Limited,
+            &[],
+            |id| {
+                assert_eq!(id, 30);
+                Ok((Some(3), "confirmed"))
+            },
+        )
         .unwrap();
         assert_eq!(run.checked, 1);
         assert_eq!(items[&30].remaining, Some(3));
-        let all = verify_counts(&mut items, &private, None, true, &[], |_| {
+        let all = verify_counts(&mut items, &private, None, CheckMode::Diagnose, &[], |_| {
             Ok((Some(0), "confirmed"))
         })
         .unwrap();
@@ -1286,10 +1415,17 @@ mod tests {
         for error in ["Stopped", "Steam rate limit reached", "Invalid session"] {
             let mut items = test_badges(3);
             let mut calls = 0;
-            let result = verify_counts(&mut items, &HashSet::new(), None, false, &[], |_| {
-                calls += 1;
-                Err(error)
-            });
+            let result = verify_counts(
+                &mut items,
+                &HashSet::new(),
+                None,
+                CheckMode::Limited,
+                &[],
+                |_| {
+                    calls += 1;
+                    Err(error)
+                },
+            );
             assert_eq!(result.err(), Some(error));
             assert_eq!(calls, 1);
             assert!(items.values().all(|b| b.remaining.is_none()));
