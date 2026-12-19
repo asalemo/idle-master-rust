@@ -1023,7 +1023,7 @@ footer .rotation {
     gap: 15px;
   }
 }
-@media (max-width: 995px) {
+@media (max-width: 1150px) {
   nav button {
     padding-inline: 13px;
   }
@@ -1034,6 +1034,8 @@ footer .rotation {
     width: 20px;
     height: 20px;
   }
+}
+@media (max-width: 995px) {
   .withDetail {
     grid-template-columns: minmax(0, 1fr) 248px;
   }
