@@ -26,6 +26,8 @@ To watch a rotation without waiting an hour, [try two games with a three-minute 
 
 Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu x64 DEB. The [installation guide](docs/GUIDE.md#english) also covers portable builds, Linux AppImage and checksum verification.
 
+**Updating from 2.1.0 or earlier** requires one manual download. From 2.2.0, use **Settings → Updates → Check now**. Confirm the download, let your queue finish and reopen the same shortcut after quitting. Keep the original installation. Updates use a separate folder in your user profile, including portable builds.
+
 Verify the downloaded package against `SHA256SUMS.txt` before installing. Windows and Linux builds are unsigned. The macOS build is not notarized.
 
 <details>

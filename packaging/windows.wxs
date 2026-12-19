@@ -51,6 +51,14 @@
           <File Id="File9" Source="$(var.Source)\THIRD-PARTY-NOTICES.txt" />
           <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item9" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
         </Component>
+        <Component Id="Item10" Guid="{97BD4D30-143A-45D6-A36C-63889883DF10}">
+          <File Id="File10" Source="$(var.Source)\AUDIT.md" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item10" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item11" Guid="{97BD4D30-143A-45D6-A36C-63889883DF11}">
+          <File Id="File11" Source="$(var.Source)\AUDIT.fr.md" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item11" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
@@ -71,6 +79,8 @@
       <ComponentRef Id="Item7" />
       <ComponentRef Id="Item8" />
       <ComponentRef Id="Item9" />
+      <ComponentRef Id="Item10" />
+      <ComponentRef Id="Item11" />
       <ComponentRef Id="Shortcut" />
     </Feature>
   </Package>

@@ -19,9 +19,10 @@ struct Release {
 
 fn platform() -> Option<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("windows", "x86_64") => Some("win32-x64.msi"),
-        ("macos", "aarch64") => Some("darwin-arm64.dmg"),
-        ("linux", "x86_64") => Some("linux-x64.deb"),
+        ("windows", "x86_64") => Some("win32-x64.zip"),
+        ("macos", "aarch64") => Some("darwin-arm64.tar.gz"),
+        ("linux", "x86_64") if std::env::var_os("APPIMAGE").is_some() => Some("linux-x64.AppImage"),
+        ("linux", "x86_64") => Some("linux-x64.tar.gz"),
         _ => None,
     }
 }
@@ -29,15 +30,6 @@ fn platform() -> Option<&'static str> {
 fn artifact(version: &Version, target: &str) -> String {
     format!("IdleMaster-{version}-{target}")
 }
-fn update_asset(version: &Version, target: &str) -> String {
-    let suffix = if target == "darwin-arm64.dmg" {
-        "darwin-arm64.app.tar.gz"
-    } else {
-        target
-    };
-    artifact(version, suffix)
-}
-
 fn select(doc: &Value, current: &str, target: &str) -> Result<Option<Release>> {
     if doc.get("draft") != Some(&Value::Bool(false))
         || doc.get("prerelease") != Some(&Value::Bool(false))
@@ -68,8 +60,8 @@ fn select(doc: &Value, current: &str, target: &str) -> Result<Option<Release>> {
     if !has(&artifact(&version, target), u64::MAX) {
         return Ok(None);
     }
-    let update = update_asset(&version, target);
-    let signed = has(&update, 128 * 1024 * 1024) && has(&format!("{update}.sig"), 16384);
+    let update = artifact(&version, target);
+    let signed = has(&update, 128 * 1024 * 1024) && has("SHA256SUMS.txt", 16384);
     Ok(Some(Release { version, signed }))
 }
 
@@ -139,47 +131,39 @@ async fn get(c: &Client, url: &str, max: usize, seconds: u64) -> Result<Option<V
     Ok(Some(data))
 }
 
-async fn latest(c: &Client) -> Result<Option<Release>> {
+fn download(version: &Version, name: &str) -> String {
+    format!("{REPO}/releases/download/v{version}/{name}")
+}
+
+async fn latest(c: &Client) -> Result<Option<(Release, Vec<u8>)>> {
     let Some(data) = get(c, API, 1024 * 1024, 12).await? else {
         return Ok(None);
     };
-    select(
+    let target = platform().ok_or(())?;
+    let Some(mut release) = select(
         &serde_json::from_slice(&data).map_err(|_| ())?,
         CURRENT,
-        platform().ok_or(())?,
-    )
-}
-
-#[cfg(any(windows, target_os = "macos"))]
-fn install_key() -> Option<&'static str> {
-    let key = option_env!("IDLE_UPDATE_PUBKEY")?.trim();
-    if key.is_empty() {
-        return None;
+        target,
+    )?
+    else {
+        return Ok(None);
+    };
+    let mut manifest = Vec::new();
+    if release.signed {
+        manifest = get(c, &download(&release.version, "SHA256SUMS.txt"), 16384, 15)
+            .await?
+            .ok_or(())?;
+        release.signed = delivery::expected(&manifest, &artifact(&release.version, target)).is_ok();
     }
-    let exe = std::env::current_exe().ok()?;
-    // Portable builds stay portable. A user must explicitly install the packaged version.
-    #[cfg(windows)]
-    let installed = exe.parent()?
-        == std::path::Path::new(&std::env::var_os("LOCALAPPDATA")?).join("IdleMasterRustApp");
-    #[cfg(target_os = "macos")]
-    let installed = exe.starts_with("/Applications/Idle Master.app/Contents/MacOS");
-    installed.then_some(key)
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn install_key() -> Option<&'static str> {
-    None
+    Ok(Some((release, manifest)))
 }
 
 #[tauri::command]
 pub async fn check_update(window: WebviewWindow) -> Result<Option<Value>> {
     main_only(&window).map_err(|_| ())?;
-    Ok(latest(&client()?).await?.map(|release| {
-        json!({
-            "version": release.version.to_string(),
-            "installable":release.signed && install_key().is_some()
-        })
-    }))
+    Ok(latest(&client()?).await?.map(
+        |(release, _)| json!({"version":release.version.to_string(),"installable":release.signed}),
+    ))
 }
 
 #[tauri::command]
@@ -188,89 +172,41 @@ pub fn open_releases(window: WebviewWindow) -> Result<()> {
     tauri_plugin_opener::open_url(format!("{REPO}/releases"), None::<&str>).map_err(|_| ())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
-mod signed {
-    use super::*;
-    use crate::Control;
-    use tauri::Manager;
-    use tauri_plugin_updater::UpdaterExt;
+mod delivery;
+pub use delivery::{commit, launch, ready};
 
-    struct Busy<'a>(&'a Control);
-    impl Drop for Busy<'_> {
-        fn drop(&mut self) {
-            if let Ok(mut state) = self.0.lock() {
-                state.busy = false
-            }
-        }
-    }
-
-    async fn apply(window: &WebviewWindow, wanted: String) -> Result<()> {
-        let key = install_key().ok_or(())?;
-        let c = client()?;
-        let release = latest(&c)
-            .await?
-            .filter(|r| r.signed && r.version.to_string() == wanted)
-            .ok_or(())?;
-        let file = update_asset(&release.version, platform().ok_or(())?);
-        let url = format!("{REPO}/releases/download/v{}/{file}", release.version);
-        let signature =
-            String::from_utf8(get(&c, &format!("{url}.sig"), 16384, 15).await?.ok_or(())?)
-                .map_err(|_| ())?;
-        // restore_update enforces a signed version, even if a release tag was rewritten.
-        let update = window
-            .app_handle()
-            .updater_builder()
-            .pubkey(key)
-            .endpoints(vec![Url::parse(API).map_err(|_| ())?])
-            .map_err(|_| ())?
-            .build()
-            .map_err(|_| ())?
-            .restore_update(json!({"version":wanted,"url":url,"signature":signature.trim()}))
-            .map_err(|_| ())?
-            .ok_or(())?;
-        let bytes = get(&c, &url, 128 * 1024 * 1024, 60).await?.ok_or(())?;
-        update.verify(&bytes).map_err(|_| ())?;
-        tauri::async_runtime::spawn_blocking(move || update.install(bytes).map_err(|_| ()))
-            .await
-            .map_err(|_| ())?
-    }
-
-    pub async fn install_update(window: WebviewWindow, version: String) -> Result<()> {
-        main_only(&window).map_err(|_| ())?;
-        let control = window.state::<Control>();
-        {
-            let mut session = control.lock().map_err(|_| ())?;
-            if session.busy
-                || session.pipe.is_some()
-                || window.get_webview_window("steam-sign-in").is_some()
-            {
-                return Err(());
-            }
-            session.busy = true;
-        }
-        let _busy = Busy(&control);
-        apply(&window, version).await
+static DOWNLOADING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct Download;
+impl Drop for Download {
+    fn drop(&mut self) {
+        DOWNLOADING.store(false, std::sync::atomic::Ordering::Release)
     }
 }
+
 #[tauri::command]
 pub async fn install_update(window: WebviewWindow, version: String) -> Result<()> {
-    #[cfg(any(windows, target_os = "macos"))]
-    {
-        signed::install_update(window, version).await
+    main_only(&window).map_err(|_| ())?;
+    if DOWNLOADING.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        return Err(());
     }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        let _ = (window, version);
-        Err(())
-    }
-}
-
-#[cfg(any(windows, target_os = "macos"))]
-pub fn configure(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    match install_key() {
-        Some(key) => builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build()),
-        None => builder,
-    }
+    let _guard = Download;
+    let c = client()?;
+    let (release, manifest) = latest(&c)
+        .await?
+        .filter(|(r, _)| r.signed && r.version.to_string() == version)
+        .ok_or(())?;
+    let file = artifact(&release.version, platform().ok_or(())?);
+    let bytes = get(
+        &c,
+        &download(&release.version, &file),
+        128 * 1024 * 1024,
+        120,
+    )
+    .await?
+    .ok_or(())?;
+    tauri::async_runtime::spawn_blocking(move || delivery::prepare(&version, &manifest, &bytes))
+        .await
+        .map_err(|_| ())?
 }
 
 #[cfg(test)]
@@ -278,15 +214,15 @@ mod tests {
     use super::*;
     fn fixture() -> Value {
         json!({"tag_name":"v2.0.0","draft":false,"prerelease":false,
-          "assets":[{"name":"IdleMaster-2.0.0-win32-x64.msi","state":"uploaded","size":20},
-            {"name":"IdleMaster-2.0.0-win32-x64.msi.sig","state":"uploaded","size":10}]})
+          "assets":[{"name":"IdleMaster-2.0.0-win32-x64.zip","state":"uploaded","size":20},
+            {"name":"SHA256SUMS.txt","state":"uploaded","size":10}]})
     }
     #[test]
     fn stable_and_matching_asset_only() {
         let mut d = fixture();
-        let pick = |d: &Value| select(d, "2.0.0-rc.1", "win32-x64.msi").unwrap();
+        let pick = |d: &Value| select(d, "2.0.0-rc.1", "win32-x64.zip").unwrap();
         assert!(pick(&d).unwrap().signed);
-        assert!(select(&d, "2.0.0", "win32-x64.msi").unwrap().is_none());
+        assert!(select(&d, "2.0.0", "win32-x64.zip").unwrap().is_none());
         assert!(select(&d, "2.0.0-rc.1", "linux-x64.deb").unwrap().is_none());
         d["assets"][1]["size"] = json!(0);
         assert!(!pick(&d).unwrap().signed);
@@ -311,7 +247,7 @@ mod tests {
     }
     #[test]
     fn duplicate_or_oversized_downloads_cannot_trigger_installation() {
-        let pick = |d: &Value| select(d, "2.0.0-rc.3", "win32-x64.msi").unwrap();
+        let pick = |d: &Value| select(d, "2.0.0-rc.3", "win32-x64.zip").unwrap();
         let mut d = fixture();
         let duplicate = d["assets"][0].clone();
         d["assets"].as_array_mut().unwrap().push(duplicate);

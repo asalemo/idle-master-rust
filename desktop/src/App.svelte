@@ -202,11 +202,13 @@
   let autoUpdates = false,
     autoChecked = false,
     updateChecking = false,
+    downloading = false,
+    stagedVersion = '',
     release = null,
     updateStatus = '',
     confirmInstall = false
   async function checkUpdates() {
-    if (updateChecking || job === 'install') return
+    if (updateChecking || downloading || stagedVersion) return
     updateChecking = true
     confirmInstall = false
     release = null
@@ -228,18 +230,19 @@
     }
   }
   async function installUpdate() {
-    if (job || !confirmInstall || !release?.installable) return
+    if (downloading || stagedVersion || !confirmInstall || !release?.installable) return
     confirmInstall = false
-    job = 'install'
+    downloading = true
     updateStatus = 'installing'
     try {
       await invoke('install_update', { version: release.version })
+      stagedVersion = release.version
       release = null
       updateStatus = 'installedUpdate'
     } catch {
       updateStatus = 'updateFailed'
     } finally {
-      job = ''
+      downloading = false
     }
   }
   let language = 'fr',
@@ -455,7 +458,6 @@
   $: canRecover = session === 'rust'
   $: enabled = canRecover && saveSteam
   function browse(name) {
-    if (job === 'install') return
     confirmInstall = false
     view = name
     confirmForget = false
@@ -496,7 +498,6 @@
     )
   }
   function keys(e) {
-    if (job === 'install') return
     if (e.key === 'Escape') {
       if (confirmInstall) confirmInstall = false
       else if (confirmForget) confirmForget = false
@@ -1200,7 +1201,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.1.0</span>
+      <span>Idle Master · 2.2.0</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -1212,28 +1213,29 @@
       <input type="checkbox" class="switch" aria-label={t.autoUpdates} bind:checked={autoUpdates} />
     </label>
     <div class="update-actions">
-      <button disabled={updateChecking || job === 'install'} on:click={checkUpdates}
+      <button disabled={updateChecking || downloading || !!stagedVersion} on:click={checkUpdates}
         >{t.checkUpdates}</button
       >
       {#if release || updateStatus === 'updateFailed'}
-        <button disabled={job === 'install'} on:click={openReleases}>{t.viewRelease}</button>
+        <button disabled={downloading} on:click={openReleases}>{t.viewRelease}</button>
       {/if}
     </div>
     <div role="status" class="update-result">
       {#if release}<strong>{t.available} · {release.version}</strong>{/if}
-      {#if updateStatus}<p>{t[updateStatus]}</p>{/if}
+      {#if downloading}<progress aria-label={t.installing}></progress>{/if}
+      {#if updateStatus}<p>{t[updateStatus]} {stagedVersion}</p>{/if}
     </div>
-    {#if release?.installable && job !== 'install'}
+    {#if release?.installable && !downloading}
       {#if confirmInstall}
         <div class="update-actions">
           <span>{t.installConfirm}</span>
           <button on:click={() => (confirmInstall = false)}>{t.cancelAction}</button>
-          <button class="primary" disabled={!!job} on:click={installUpdate}
+          <button class="primary" on:click={installUpdate}
             >{t.applyUpdate} {release.version}</button
           >
         </div>
       {:else}
-        <button disabled={!!job} on:click={() => (confirmInstall = true)}
+        <button on:click={() => (confirmInstall = true)}
           >{t.applyUpdate} {release.version}</button
         >
       {/if}
@@ -1392,7 +1394,7 @@
           <button
             class="quiet"
             class:chosen={view === 'settings'}
-            disabled={job === 'install'}
+
             title={release ? t.available + ' · ' + release.version : t.settings}
             aria-label={t.settings}
             on:click={() => browse(view === 'settings' ? 'library' : 'settings')}
@@ -1401,7 +1403,7 @@
               >{/if}</button
           >
         </div>
-      {:else}<button disabled={job === 'install'} on:click={() => browse('library')}
+      {:else}<button  on:click={() => browse('library')}
           ><ArrowLeft />{t.back}</button
         >{/if}
     </header>
@@ -1828,9 +1830,7 @@
                         : busy
                           ? t.wait
                           : job
-                            ? job === 'install'
-                              ? t.installing
-                              : t.loading
+                            ? t.loading
                             : finished
                               ? t.finished
                               : t.ready}</strong
@@ -1866,7 +1866,7 @@
             {#if active}<button disabled={stopping || skipping} on:click={skip}
                 ><SkipForward />{t.skip}</button
               >{/if}
-            {#if !['discard', 'forget', 'install'].includes(job)}<button
+            {#if !['discard', 'forget'].includes(job)}<button
                 class="stop"
                 disabled={stopping}
                 on:click={stop}><Square size={15} fill="currentColor" />{t.stop}</button

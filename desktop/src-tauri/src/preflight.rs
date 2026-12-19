@@ -35,7 +35,11 @@ fn missing(dir: &Path) -> Vec<&'static str> {
 #[tauri::command]
 pub fn check_files(window: WebviewWindow) -> Result<Vec<&'static str>, String> {
     main_only(&window)?;
-    Ok(missing(&directory()?))
+    let absent = missing(&directory()?);
+    if absent.is_empty() {
+        crate::updates::ready();
+    }
+    Ok(absent)
 }
 pub fn engine() -> Result<PathBuf, String> {
     let dir = directory()?;

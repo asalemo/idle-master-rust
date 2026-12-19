@@ -90,6 +90,7 @@ try {
           return
         }
         if (cmd === 'install_update') {
+          if (window.holdDownload) await new Promise(resolve => {window.finishDownload = resolve})
           window.installed = args.version
           return
         }
@@ -667,6 +668,19 @@ try {
   await page.locator('tr.live').waitFor()
   assert.match(await page.locator('tr.live').textContent(), /Blue Hour/)
   assert.deepEqual(await page.evaluate(() => window.selection), [[108, 102, 103, 110], true])
+  await click(fr.settings)
+  await page.evaluate(() => {window.release = {version:'2.3.0',installable:true};window.holdDownload = true})
+  await click(fr.checkUpdates)
+  await click(fr.applyUpdate + ' 2.3.0')
+  await click(fr.applyUpdate + ' 2.3.0')
+  await page.getByText(fr.installing,{exact:true}).waitFor()
+  await tab('File de jeux')
+  assert.match(await page.locator('tr.live').textContent(), /Blue Hour/)
+  await page.evaluate(() => window.finishDownload())
+  await click(fr.settings)
+  await page.getByText(fr.installedUpdate + ' 2.3.0').waitFor()
+  await tab('File de jeux')
+  assert.match(await page.locator('tr.live').textContent(), /Blue Hour/)
   await click('Arrêter')
   await click('Réglages')
   assert.ok(await page.getByLabel(fr.pause).isChecked())

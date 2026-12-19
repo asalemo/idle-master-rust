@@ -224,11 +224,10 @@ export default {
   updateFailed: '確認またはインストールに失敗しました。後で再試行するか GitHub を開いてください。',
   available: '新しいバージョン',
   viewRelease: 'GitHub で見る',
-  applyUpdate: 'インストール',
-  installConfirm:
-    '署名付き更新をダウンロードしてインストールしますか？アプリが終了することがあります。',
-  installing: '署名を検証してインストール中…',
-  installedUpdate: '更新が完了しました。アプリを再起動してください。',
+  applyUpdate: "ダウンロード",
+  installConfirm: "署名済みの更新をバックグラウンドでダウンロードしますか？ キューは継続し、次回の起動時に更新されます。",
+  installing: "ダウンロードして署名を検証中…",
+  installedUpdate: "更新の準備ができました。アプリを終了して再度開くと適用されます。",
 
   hour: '時間',
   minute: '分',

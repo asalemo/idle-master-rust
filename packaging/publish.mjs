@@ -1,3 +1,4 @@
+import { verifyManifest } from './manifest.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -31,7 +32,9 @@ export function verify(dir, v = version) {
     throw new Error('Unexpected release contents')
   const hashes = new Map(files.map(name => [name, digest(join(dir, name))]))
   const sums = packages.map(name => hashes.get(name) + '  ' + name).join('\n') + '\n'
-  if (readFileSync(join(dir, manifest), 'utf8') !== sums) throw new Error('Incorrect checksum manifest')
+  const text = readFileSync(join(dir, manifest), 'utf8')
+  const checked = text.startsWith('#') ? verifyManifest(text) : text
+  if (checked !== sums) throw new Error('Incorrect checksum manifest')
   return hashes
 }
 
@@ -42,6 +45,7 @@ function github(args, input) {
 export function publish(dir, tag, gh = github, v = version) {
   if (!stable.test(tag) || tag !== 'v' + v) throw new Error('Expected a matching stable tag')
   const hashes = verify(dir, v)
+  if (gh === github) verifyManifest(readFileSync(join(dir,manifest), "utf8"))
   const paths = [...hashes.keys()].map(name => join(dir, name))
   // Create only. Never replace an existing release or its assets on a rerun.
   gh(['release', 'create', tag, '--repo', project, '--verify-tag', '--draft',

@@ -276,6 +276,9 @@ async fn execute(
 }
 
 fn main() {
+    if updates::launch() {
+        return;
+    }
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             system::restore(app)
@@ -286,8 +289,6 @@ fn main() {
                 .app_name("Idle Master Rust")
                 .build(),
         );
-    #[cfg(any(windows, target_os = "macos"))]
-    let builder = updates::configure(builder);
     builder
         .manage(Control::default())
         .manage(qr::Pending::default())
@@ -316,8 +317,13 @@ fn main() {
             clear_memory,
             qr::confirm_qr
         ])
-        .run(tauri::generate_context!())
-        .expect("Desktop runtime failed");
+        .build(tauri::generate_context!())
+        .expect("Desktop runtime failed")
+        .run(|_, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                updates::commit()
+            }
+        });
 }
 
 #[test]

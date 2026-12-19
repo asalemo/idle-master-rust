@@ -10,6 +10,10 @@ https://github.com/user-attachments/assets/a893d142-f0fe-4da8-86f0-b4a5bf83dc16
 
 Dans **Diagnostics → Audit de la bibliothèque**, comparez les badges aux jeux que Steam renvoie sur demande. Recherchez un titre ou un AppID et filtrez par motif d’exclusion. Vous pouvez vérifier un AppID sans modifier la file ou terminer la lecture progressive en conservant les résultats déjà confirmés.
 
+## Mises à jour
+
+Depuis la 2.1.0 ou une version antérieure, installez manuellement la 2.2.0 une fois. Ensuite, utilisez **Réglages → Mises à jour → Vérifier maintenant**. Confirmez le téléchargement, attendez la fin de votre file et quittez l’application. Rouvrez le même raccourci. Gardez le dossier initial. Les mises à jour utilisent un dossier distinct dans votre profil, même en version portable.
+
 ## Premier essai
 
 Connectez-vous avec Steam Guard ou reprenez votre session mémorisée. Cliquez sur **Lire les badges**, choisissez une pochette, puis **Sélectionner ce jeu seul** et **Démarrer**. La barre du bas indique le jeu actif et le temps écoulé depuis le dernier changement du compteur.

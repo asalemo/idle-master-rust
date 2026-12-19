@@ -1,3 +1,5 @@
+import { signManifest, verifyManifest } from './manifest.mjs'
+import { generateKeyPairSync } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -100,6 +102,16 @@ try {
   assemble(temp, output)
   assert.deepEqual(readdirSync(output).sort(), [...downloads, 'SHA256SUMS.txt'].sort())
   verify(output)
+  const pair = generateKeyPairSync('ed25519')
+  const {x,d} = pair.privateKey.export({format:'jwk'})
+  const sampleSums = readFileSync(join(output,'SHA256SUMS.txt'),'utf8')
+  const signed = signManifest(sampleSums,d,x)
+  assert.equal(verifyManifest(signed,x),sampleSums)
+  assert.throws(() => verifyManifest(signed))
+  assert.throws(() => verifyManifest(signed+'x',x))
+  assert.throws(() => signManifest(sampleSums,undefined))
+  assert.throws(() => signManifest(sampleSums,d))
+  assert.throws(() => verifyManifest(sampleSums),/Unsigned release manifest/)
   for (const extra of ['GUIDE.md', 'RELEASE.md', 'demo.mp4', 'extra.zip']) {
     writeFileSync(join(output, extra), 'unexpected')
     assert.throws(() => verify(output), /Unexpected release contents/)

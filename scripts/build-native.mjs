@@ -94,6 +94,8 @@ if (release) {
     'BENCHMARK.md',
     'README.fr.md',
     'RELEASE.md',
+    'AUDIT.md',
+    'AUDIT.fr.md',
   ]
   for (const name of files.slice(3)) {
     const source = join(root, ['README.md', 'LICENSE'].includes(name) ? '' : 'docs', name)
@@ -101,7 +103,12 @@ if (release) {
     if (name === 'README.md' || name === 'README.fr.md') {
       // Portable packages keep all documentation in a single directory.
       const text = readFileSync(source, 'utf8').replace(/\]\((?:docs\/|\.\.\/)(?=README|GUIDE|LICENSE)/g, '](')
-      writeFileSync(dest, text)
+      const offline = text
+        .replaceAll('https://github.com/asalemo/idle-master-rust/wiki/Library-audit','AUDIT.md')
+        .replaceAll('https://github.com/asalemo/idle-master-rust/wiki/Audit-de-la-bibliotheque','AUDIT.fr.md')
+      if (!offline.includes(name === 'README.md' ? '](AUDIT.md)' : '](AUDIT.fr.md)'))
+        throw new Error('Missing local audit guide link')
+      writeFileSync(dest, offline)
     } else if (name === 'RELEASE.md') {
       writeFileSync(dest, '# Idle Master Rust ' + version + '\n\n' + releaseNotes(version) + '\n')
     } else copyFileSync(source, dest)

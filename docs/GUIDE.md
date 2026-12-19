@@ -1,4 +1,4 @@
-# Idle Master Rust 2.1.0
+# Idle Master Rust 2.2.0
 
 [Français](#français) · [English](#english)
 
@@ -24,13 +24,13 @@ Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
 
-**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.1.0-linux-x64.AppImage` puis `./IdleMaster-2.1.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
+**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.2.0-linux-x64.AppImage` puis `./IdleMaster-2.2.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
 
 ### Langue, affichage et mises à jour
 
 La roue dentée donne accès à dix langues. Le choix s’applique immédiatement. Au-delà de 100 jeux, les flèches permettent de changer de page. La recherche, la sélection des résultats et les totaux portent sur toute la liste. Un clic sur le jeu actif dans la barre du bas affiche sa page.
 
-Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant**. La vérification automatique est désactivée par défaut. Si vous l’activez, elle interroge GitHub une fois par ouverture, après la première lecture réussie des badges, sans transmettre vos données Steam. Seules les versions Rust stables pour votre système sont proposées. Cette version utilise un téléchargement manuel. Les préversions sont disponibles sur [GitHub](https://github.com/asalemo/idle-master-rust/releases).
+Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant**. La vérification automatique est désactivée par défaut. Si vous l’activez, elle interroge GitHub une fois par ouverture, après la première lecture réussie des badges, sans transmettre vos données Steam. Seules les versions Rust stables pour votre système sont proposées. Dès la 2.2.0, cliquez sur **Télécharger** puis confirmez pour préparer une version stable plus récente. La file continue. Attendez la confirmation, quittez complètement l’application (la réduire ne suffit pas), puis ouvrez le même raccourci. Votre installation initiale reste le point d’entrée. Les paquets vérifiés sont stockés sous votre dossier personnel dans `.idle-master-updates`. Conservez le dossier initial, même en mode portable. Les préférences et la session mémorisée restent à leur emplacement habituel. Si la vérification échoue, l’application conserve la version actuelle. En cas d’échec au démarrage avant confirmation, elle tente la version précédente. Une installation antérieure à la 2.2.0 doit être mise à niveau manuellement une fois. Les préversions sont disponibles sur [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
 ### Diagnostic sans connexion
 
@@ -118,9 +118,9 @@ If the installation is incomplete, extract everything together and choose **Chec
 
 Choose any of ten languages using the gear icon. The interface switches immediately. Above 100 games, the arrows change the page. Search, select matches and totals still cover the whole list. Click the current game in the bottom bar to return to its page.
 
-Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This build uses manual downloads. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
+Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. From 2.2.0 onward, choose **Download** and confirm to prepare a newer stable release. The queue keeps running. Wait for confirmation, quit completely (minimizing is not enough), then reopen the same shortcut. Your original installation remains the entry point. Verified packages live in `.idle-master-updates` under your home folder. Keep the original folder, even for portable builds. Preferences and saved sessions remain in place. If verification fails, the current version stays active. If startup fails before confirmation, the launcher tries the previous version. Versions older than 2.2.0 require a one-time manual upgrade. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
-**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.1.0-linux-x64.AppImage`, then `./IdleMaster-2.1.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
+**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.2.0-linux-x64.AppImage`, then `./IdleMaster-2.2.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
 
 ### Diagnostics without signing in
 

@@ -1,7 +1,7 @@
 name: Rust desktop checks
 on:
   push:
-    branches: [main, 'test/rc5', 'release/**']
+    branches: [main, 'test/rc5', 'release/**', 'feature/signed-updates-2.2']
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
     branches: [main]
@@ -58,6 +58,8 @@ jobs:
         run: |
           cargo test --locked
           cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Verify an ephemeral signature on the actual native archive
+        run: node packaging/test-release-update.mjs
       - name: Check Rust
         run: |
           cargo clippy --locked --all-targets -- -D warnings
@@ -166,6 +168,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Sign the verified manifest for stable releases
+        env:
+          IDLE_UPDATE_SIGNING_KEY: ${{ secrets.IDLE_UPDATE_SIGNING_KEY }}
+        run: node packaging/sign-release.mjs ready
       - name: Verify the draft and publish the stable release
         env:
           GH_TOKEN: ${{ github.token }}
