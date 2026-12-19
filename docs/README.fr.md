@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Téléchargements](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [Mises à jour](https://github.com/asalemo/idle-master-rust/wiki/Mises-a-jour) · [Mes jeux Steam](https://github.com/asalemo/idle-master-rust/wiki/Audit-de-la-bibliotheque) · [English](../README.md)
+[Téléchargements](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Accueil) · [Mises à jour](https://github.com/asalemo/idle-master-rust/wiki/Mises-a-jour) · [Catalogue et pochettes](https://github.com/asalemo/idle-master-rust/wiki/Catalogue-et-pochettes) · [Mes jeux Steam](https://github.com/asalemo/idle-master-rust/wiki/Audit-de-la-bibliotheque) · [English](../README.md)
 
 Idle Master lit vos badges Steam pour trouver les jeux qui ont encore des cartes à donner. Il signale à Steam que vous jouez à chacun de ces titres, à tour de rôle. Vous pouvez laisser le client Steam ouvert sans télécharger ni lancer les jeux eux-mêmes.
 
@@ -8,7 +8,13 @@ https://github.com/user-attachments/assets/a893d142-f0fe-4da8-86f0-b4a5bf83dc16
 
 *Démonstration de 20 secondes avec des jeux et un compte simulés.*
 
-Dans **Diagnostics → Vérifier un jeu**, comparez les badges aux jeux que Steam renvoie sur demande. Recherchez un titre ou un AppID et filtrez par motif d’exclusion. Vous pouvez vérifier un AppID sans modifier la file ou terminer la lecture progressive en conservant les résultats déjà confirmés.
+## Catalogue et pochettes
+
+Une fois les badges chargés, ouvrez **Catalogue → Charger tous mes jeux** lorsque la file est arrêtée. Recherchez un nom ou un AppID, puis cliquez sur le jeu pour voir les détails. **Vérifier le badge** interroge Steam sans lancer le jeu.
+
+La 2.3.1 cherche la pochette dans le cache de Steam, puis sur ses serveurs. Si elle reste introuvable, l’application essaie une bannière locale, puis en ligne, puis l’icône locale. En dernier recours, elle affiche les initiales. L’image ne change rien aux cartes disponibles.
+
+[Comprendre les filtres et les images de secours](https://github.com/asalemo/idle-master-rust/wiki/Catalogue-et-pochettes) · **Réglages → Afficher les pochettes Steam**
 
 ## Mises à jour et retour arrière
 
@@ -19,10 +25,6 @@ Si vous utilisez la 2.1.0 ou une version antérieure, [installez manuellement la
 3. Attendez le message **Mise à jour prête**, quittez complètement l’application et rouvrez le même raccourci. Vérifiez le numéro de version dans **Réglages**.
 
 Si la nouvelle version échoue avant de confirmer son démarrage, le lanceur essaie la dernière version fonctionnelle, puis l’installation initiale. Seuls les fichiers du programme sont concernés. [Consulter le délai de 60 secondes et les limites du retour arrière](https://github.com/asalemo/idle-master-rust/wiki/Mises-a-jour).
-
-## Pochettes Steam
-
-Dans **Catalogue**, cliquez sur **Charger tous mes jeux** lorsque la file est arrêtée. Recherchez un jeu et cliquez sur son nom pour consulter son badge. Idle Master cherche les images dans le cache de Steam et sur ses serveurs. Vous pouvez désactiver **Afficher les pochettes Steam** dans les réglages.
 
 ## Premier essai
 

@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Updates](https://github.com/asalemo/idle-master-rust/wiki/Updates) · [Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) · [Français](docs/README.fr.md)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Updates](https://github.com/asalemo/idle-master-rust/wiki/Updates) · [Catalog and artwork](https://github.com/asalemo/idle-master-rust/wiki/Catalog-and-artwork) · [Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) · [Français](docs/README.fr.md)
 
 Idle Master checks your Steam badges for games that still have trading cards left. It tells Steam you’re playing one of those games at a time, without downloading or opening the game itself. Keep the Steam client running.
 
@@ -8,9 +8,13 @@ https://github.com/user-attachments/assets/26f74618-70e8-46d3-912d-349d350e8984
 
 *20-second demo with simulated games and account data.*
 
-## Steam artwork
+## Catalog and artwork
 
-Open **Catalog** and choose **Include account games** while the queue is stopped. Select a title to inspect its badge. Idle Master checks Steam’s local cache and requests missing artwork from Steam. Turn off artwork in Settings to disable both.
+After the badges load, open **Catalog → Include account games** while the queue is stopped. Search by title or AppID, then select a game to see its details. **Check this AppID** reads the badge without starting the game.
+
+Version 2.3.1 checks Steam’s local cache for a cover before asking Steam’s servers. If neither has one, it tries a local banner, an online banner, then the local game icon. Initials appear if all five sources fail. Missing artwork does not affect card drops.
+
+[How filters and fallback images work](https://github.com/asalemo/idle-master-rust/wiki/Catalog-and-artwork) · **Settings → Show Steam artwork**
 
 ## First run
 
