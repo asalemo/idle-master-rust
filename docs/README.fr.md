@@ -12,7 +12,7 @@ Dans **Diagnostics → Audit de la bibliothèque**, comparez les badges aux jeux
 
 ## Mises à jour et retour arrière
 
-Si vous utilisez la 2.1.0 ou une version antérieure, [installez manuellement la 2.2.0](https://github.com/asalemo/idle-master-rust/releases/tag/v2.2.0) une première fois. Gardez l’installation initiale ou le dossier portable extrait.
+Si vous utilisez la 2.1.0 ou une version antérieure, [installez manuellement la 2.3.0](https://github.com/asalemo/idle-master-rust/releases/tag/v2.3.0) une première fois. Gardez l’installation initiale ou le dossier portable extrait.
 
 1. Dans **Réglages → Mises à jour**, activez **Rechercher automatiquement les mises à jour**. Cette option est désactivée par défaut. Idle Master vérifie les versions une fois par ouverture, après la première lecture réussie des badges. Pour lancer la recherche immédiatement, cliquez sur **Vérifier maintenant**.
 2. Cliquez sur **Télécharger** et confirmez. La file continue pendant le téléchargement et la vérification.

@@ -39,6 +39,11 @@ pub fn rows(
     for &id in private {
         rows.insert(id, json!({"id":id,"detail":"hidden"}));
     }
+    for (&id, row) in &mut rows {
+        if !private.contains(&id) {
+            row["installed"] = json!(installed.map(|set| set.contains(&id)))
+        }
+    }
     rows.into_values().collect()
 }
 
@@ -104,7 +109,7 @@ fn parse_owned(bytes: &[u8], private: &HashSet<u32>) -> Result<Vec<Value>> {
             .chars()
             .take(200)
             .collect();
-        games.push(json!({"id":id,"name":name,"detail":"unlisted"}));
+        games.push(json!({"id":id,"name":name,"detail":"unlisted","minutes":row["playtime_forever"].as_u64()}));
     }
     Ok(games)
 }

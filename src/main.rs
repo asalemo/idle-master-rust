@@ -130,7 +130,11 @@ fn run() -> Result<()> {
             _ => return Err(USAGE),
         };
         let (web, _, _) = badges::scan_with(true, auth::obtain(source)?)?;
-        inventory::read(&web).ok_or("Inventory unavailable or incomplete")?;
+        let cards = inventory::read(&web).ok_or("Inventory unavailable or incomplete")?;
+        println!("Cards in snapshot: {}", cards.len());
+        if let Some(ids) = web.eligibility() {
+            println!("Booster eligibility list: {} games.", ids.len());
+        }
         println!("Complete inventory snapshot validated in memory.");
         return Ok(());
     }

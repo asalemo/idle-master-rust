@@ -1,8 +1,12 @@
 <script>
+  import Report from './Report.svelte'
+  import { observe, reasonKey } from './report.js'
+  let report = [], boosterIds = null
   import Audit from './Audit.svelte'
   import { mergeOwned } from './audit.js'
   let rows = [], auditScope = '', broken = 0, partial = false, lookupResult = null
   function resetAudit() {
+    boosterIds = null
     rows = []
     auditScope = ''
     lookupResult = null
@@ -337,6 +341,7 @@
     notice = ''
   const sections = [
     ['library', Library],
+    ['catalogue', Globe],
     ['queue', ListOrdered],
     ['stats', ChartColumn],
     ['diag', Activity],
@@ -607,6 +612,7 @@
   }
   function resetSession() {
     resetAudit()
+    report = []
     boosters = []
     boosterQuery = ''
     passBase = {}
@@ -655,6 +661,22 @@
     excluded = new Set(excluded)
   }
   function update(e) {
+    if (job === 'run' && e.id) {
+      const item = games.find(g => g.id === e.id)
+      if (item) report = observe(report,e.type === 'started' ? {...e, inventory:stockAvailable} : e,item.name)
+    }
+    if (e.type === 'health') {
+      lastIssue = t.noProgress
+      log(lastIssue,true)
+      return
+    }
+    if (e.type === 'eligibility') {
+      if (!stopping && e.scope === auditScope) {
+        boosterIds = Array.isArray(e.ids) ? new Set(e.ids) : null
+        if (!boosterIds) log(t.failed,true)
+      }
+      return
+    }
     if (e.type === 'parsed') {
       if (!stopping && job !== 'run') {
         resetAudit()
@@ -667,6 +689,9 @@
       if (stopping) return
       auditScope = e.scope
       rows = e.rows
+      const hidden = new Set(rows.filter(r => r.detail === 'hidden').map(r => r.id))
+      report = report.filter(r => !hidden.has(r.id))
+      boosterIds = null
       if (cacheEnabled) {
         cache = cleanCache({scope:e.scope, counters:e.hits, history:cache.scope === e.scope ? cache.history : {}})
         persistCache()
@@ -677,10 +702,24 @@
       if (stopping || e.scope !== auditScope) return
       if (e.type === 'owned') {
         partial = !Array.isArray(e.games)
-        if (!partial) rows = mergeOwned(rows,e.games)
+        if (!partial) {
+          rows = mergeOwned(rows,e.games)
+          const installed = Array.isArray(e.installed) ? new Set(e.installed) : null
+          if (installed) rows = rows.map(r => r.detail === 'hidden' ? r : {...r,installed:installed.has(r.id)})
+          const hidden = new Set(rows.filter(r => r.detail === 'hidden').map(r => r.id))
+          report = report.filter(r => !hidden.has(r.id))
+          boosters = boosters.filter(r => !hidden.has(r.id))
+        }
       } else if (e.type === 'lookup') {
         lookupResult = e
-        if (e.detail === 'hidden') rows = mergeOwned(rows,[{id:e.id,detail:'hidden'}])
+        if (e.detail === 'hidden') {
+          rows = mergeOwned(rows,[{id:e.id,detail:'hidden'}])
+          report = report.filter(r => r.id !== e.id)
+          boosters = boosters.filter(r => r.id !== e.id)
+        } else if (e.count != null) {
+          rows = rows.map(r => r.id === e.id && r.detail !== 'hidden' ?
+            {...r,count:e.count,detail:e.count ? 'confirmed' : 'complete',cached:false} : r)
+        }
       } else {
         const row = rows.find(row => row.id === e.id)
         if (row && row.detail !== 'hidden') {
@@ -796,6 +835,7 @@
     if (e.type === 'inventory') {
       if (job !== 'run' || !inventoryCheck) return
       stockAvailable = e.available
+      if (e.unmatched) log(t.unmatched + ' · ' + e.unmatched,true)
       if (!stockAvailable) log(t.inventoryUnavailable, true)
       if (e.available && e.confirmed > receipts && e.confirmed <= drops && e.added === e.confirmed - receipts) {
         receipts = e.confirmed
@@ -832,6 +872,7 @@
       sampledAt = performance.now()
       idle = e.idle ?? 0
       lastCheck = ''
+      game.why = null
       game.status = 'playing'
       skipping = false
       log(t.playing + ' · ' + game.name)
@@ -846,6 +887,9 @@
       // Consecutive drops can both report zero seconds. Re-anchor on each reading.
       sampledAt = performance.now()
       idle = e.idle
+      if ('tracked' in e) tracking = e.tracked
+      rows = rows.map(r => r.id === e.id && r.detail !== 'hidden' ?
+        {...r,count:e.count,detail:e.count ? 'ready' : 'complete',cached:false} : r)
       samples = recordSample(samples, e)
       drops = e.drops
       rate = e.rate
@@ -871,7 +915,8 @@
       if (!boosters.some((g) => g.id === game.id)) boosters = [...boosters, { id: game.id, name: game.name }]
     }
     if (e.type === 'stalled') {
-      lastIssue = game.name + ' · ' + duration(idle, t) + ' · ' + t.stale
+      game.why = reasonKey(e.reason || 'timeout')
+      lastIssue = game.name + ' · ' + duration(idle, t) + ' · ' + t[game.why]
       game.status = 'stalled'
       const stats = results[e.id]
       cache.history[e.id] = learn(passBase[e.id], game.count, stats?.seconds || 0, stats?.earned || 0, true)
@@ -879,9 +924,10 @@
       persistCache()
       if (deferred(cache.history[e.id], game.count, calendar)) log(game.name + ' · ' + t.cooldown, true)
       results[e.id] = { ...stats, stalled: true }
-      log(game.name + ' · ' + t.stalled + ' · ' + duration(idle, t), true)
+      log(game.name + ' · ' + t[game.why] + ' · ' + duration(idle, t), true)
     }
     if (e.type === 'skip') {
+      game.why = reasonKey(e.reason)
       game.status = reasons[e.reason] || 'skipped'
       if (e.reason === 'private') {
         games = games.filter((g) => g.id !== e.id)
@@ -892,7 +938,10 @@
         delete results[e.id]
         results = { ...results }
       }
-      if (e.reason === 'complete') game.count = 0
+      if (e.reason === 'complete') {
+        game.count = 0
+        rows = rows.map(r => r.id === e.id && r.detail !== 'hidden' ? {...r,count:0,detail:'complete',cached:false} : r)
+      }
       if (e.reason === 'private') {
         rows = mergeOwned(rows,[{id:e.id,detail:'hidden'}])
         if (lookupResult?.id === e.id) lookupResult = null
@@ -901,9 +950,9 @@
         history = []
         plan = { ...plan, private: plan.private + 1 }
       }
-      if (['license', 'unknown'].includes(e.reason)) lastIssue = game.name + ' · ' + t[game.status]
+      if (['license', 'unknown'].includes(e.reason)) lastIssue = game.name + ' · ' + t[game.why]
       active = null
-      log(e.reason === 'private' ? t.hidden : t[game.status] + ' · ' + game.name, true)
+      log(e.reason === 'private' ? t.hidden : t[game.why] + ' · ' + game.name, true)
     }
     games = [...games]
   }
@@ -933,6 +982,7 @@
     if (action === 'diagnose') view = 'diag'
     else if (!plan || !['library', 'queue'].includes(view)) view = 'library'
     if (action === 'run') {
+      report = []
       drops = 0
       receipts = 0
       stockAvailable = null
@@ -1201,7 +1251,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.2.0</span>
+      <span>Idle Master · 2.3.0</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -1440,6 +1490,14 @@
     {/if}
     {#if view === 'settings'}
       <main class="page">{@render settingsView()}</main>
+    {:else if view === 'catalogue'}
+      <main class="page"><section class="report">
+        <h1>{t.catalogue}</h1>
+        {#if auditScope}
+          <Audit {rows} {t} busy={!!job || unavailable || plan.scope !== auditScope} request={inspectLibrary}
+              {broken} {partial} result={lookupResult} {postponed} {excluded} expanded {artwork} {boosterIds} {report}/>
+        {:else}<p>{t.unchecked}</p>{/if}
+      </section></main>
     {:else if view === 'diag'}
       <main class="page">
         <section class="report">
@@ -1455,6 +1513,7 @@
             <p class="trackingLine" role="status">{current.name} · {tracking === undefined ? t.wait : trackingLabel}</p>
             <p class:clock-warning={clock === 'clockStale'}>{t[clock]}{playMinutes == null ? '' : ' · ' + duration(playMinutes * 60, t)}</p>
           {/if}
+          <Report {report} {t} {duration} {language} {inventoryCheck} health/>
           {#if plan.cached}<p>{t.cacheHits} · {plan.cached}</p>{/if}
           <dl>
             {#each [['otherGames', plan.running], ['hidden', plan.private], ['unknown', plan.unknown]] as [key, n]}<div
@@ -1465,7 +1524,7 @@
           </dl>
           {#if auditScope}
             <Audit {rows} {t} busy={!!job || unavailable || plan.scope !== auditScope} request={inspectLibrary}
-              {broken} {partial} result={lookupResult} {postponed} {excluded}/>
+              {broken} {partial} result={lookupResult} {postponed} {excluded} {boosterIds} {report}/>
           {/if}
           <div class="heading">
             <h2>{t.events}</h2>
@@ -1539,16 +1598,19 @@
             </table>
           {:else}<p>{t.readyStats}</p>{/if}
           <small class="note">{t.notice}</small>
+          <Report {report} {t} {duration} {language} {inventoryCheck}/>
           <details class="day-history boosters">
             <summary>{t.boosters} · {boosters.length}</summary>
             <p>{t.boosterHint}</p>
+            <p>{t.boosterRule}</p>
+            <button disabled={!!job || unavailable || !auditScope} on:click={() => inspectLibrary({boosters:true})}>{t.checkBoosters}</button>
             {#if boosters.length}
               <label class="search"><Search size={16} />
                 <input aria-label={t.search} type="search" placeholder={t.search} bind:value={boosterQuery}
                   on:input={() => (boosterLimit = 50)} />
               </label>
               {#each eligible.slice(0, boosterLimit) as game}
-                <div><span>{game.name}</span><small>AppID {game.id}</small></div>
+                <div><span>{game.name}</span><small>AppID {game.id} · {boosterIds?.has(game.id) ? t.eligible : t.unchecked}</small></div>
               {:else}<p>{t.empty}</p>{/each}
               {#if eligible.length > boosterLimit}<button on:click={() => (boosterLimit += 50)}>{t.more}</button>{/if}
             {/if}
@@ -1710,7 +1772,7 @@
                           ><span>{g.name || '—'}<small>AppID {g.id}</small></span></button
                         ></td
                       >
-                      <td>{postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.status || 'pending']}</td><td
+                      <td>{postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.why || g.status || 'pending']}</td><td
                         >{g.count}</td
                       >
                       {#if !job && !restored}
@@ -1756,7 +1818,7 @@
                   <div>
                     <dt>{t.state}</dt>
                     <dd class:green={active === g.id}>
-                      {postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.status || 'pending']}
+                      {postponed.has(g.id) ? t.cooldown : omitted.has(g.id) ? t.skipped : t[g.why || g.status || 'pending']}
                     </dd>
                   </div>
                   <div>

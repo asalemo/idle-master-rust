@@ -152,7 +152,8 @@ try {
           return
         }
         if (args.policy?.lookup) return send({type:'lookup',scope:'a'.repeat(64),id:args.policy.lookup,count:0,detail:'confirmed'})
-        if (args.policy?.owned) return send({type:'owned',scope:'a'.repeat(64),games:[{id:505,name:'Owned extra',detail:'unlisted'}]})
+        if (args.policy?.boosters) return send({type:'eligibility',scope:'a'.repeat(64),ids:[505]})
+        if (args.policy?.owned) return send({type:'owned',installed:[505],scope:'a'.repeat(64),games:[{id:505,name:'Owned extra',detail:'unlisted'}]})
         if (args.action === 'diagnose')
           send({ type: 'diagnosis', id: 9876, detail: 'missing', count: null })
         const ids = [101, 102, 103, 107, 108, 109, 110, 111]
@@ -543,11 +544,12 @@ try {
     window.emit({ type: 'transition' })
     window.emit({ type: 'started', id: 103, count: 6 })
   })
-  await page.getByText(/Délai atteint/).waitFor()
+  await page.locator('.warning').getByText(/Délai atteint/).waitFor()
+  await page.getByRole('cell',{name:fr.stale}).waitFor()
   await tab('Diagnostics')
   await page
     .getByRole('log')
-    .getByText(/Skyline Valley.*Bloqué/)
+    .getByText(/Skyline Valley.*Délai atteint/)
     .waitFor()
   await page.evaluate(() => {
     window.emit({ type: 'skip', id: 103, reason: 'paused' })
@@ -775,7 +777,7 @@ try {
     await tab('Diagnostics')
     await page
       .getByRole('log')
-      .getByText(/Solar Drift.*Bloqué.*3 min/)
+      .getByText(/Solar Drift.*Délai atteint.*3 min/)
       .waitFor()
     await capture('diagnostics')
     await click('Arrêter')
@@ -814,6 +816,12 @@ try {
   await click(fr.lookup)
   await libraryPanel.getByText('AppID 505 · ' + fr.cards + ' · 0').waitFor()
   await libraryPanel.locator('summary').click()
+  await tab(fr.catalogue)
+  await click(fr.checkBoosters)
+  await page.locator('.entry').filter({hasText:'Owned extra'}).click()
+  await page.locator('.info').filter({hasText:fr.eligible}).waitFor()
+  await page.locator('.info').filter({hasText:fr.onDisk}).waitFor()
+  await tab(fr.diag)
   await click(fr.check)
   await button(fr.start).waitFor()
   assert.deepEqual(await page.evaluate(() => window.policy.counters),{})

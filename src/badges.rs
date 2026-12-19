@@ -206,7 +206,7 @@ fn badge_redirect(url: &Url) -> bool {
         return false;
     }
     matches!(url.path().trim_matches('/').split('/').collect::<Vec<_>>().as_slice(),
-        ["id" | "profiles", name, "badges"] if !name.is_empty())
+        ["id" | "profiles", name, "badges" | "ajaxgetboostereligibility"] if !name.is_empty())
         || matches!(url.path().trim_matches('/').split('/').collect::<Vec<_>>().as_slice(),["id"|"profiles",name,"gamecards",app] if !name.is_empty() && app.parse::<u32>().is_ok())
 }
 
@@ -268,6 +268,33 @@ pub struct Web {
     client: Client,
 }
 impl Web {
+    pub fn eligibility(&self) -> Option<std::collections::BTreeSet<u32>> {
+        let url = format!(
+            "https://steamcommunity.com/profiles/{}/ajaxgetboostereligibility/?l=english",
+            self.id
+        );
+        let response = self
+            .client
+            .get(url)
+            .header(COOKIE, self.cookie.clone())
+            .send()
+            .ok()?;
+        if response.status() != 200
+            || !response
+                .url()
+                .path()
+                .trim_end_matches('/')
+                .ends_with("/ajaxgetboostereligibility")
+        {
+            return None;
+        }
+        let mut html = String::new();
+        response.take(4_000_001).read_to_string(&mut html).ok()?;
+        if html.len() > 4_000_000 {
+            return None;
+        }
+        eligible_ids(&html)
+    }
     pub fn count(&self, app: u32) -> Result<Option<u32>> {
         Ok(self.inspect(app)?.0)
     }
@@ -585,4 +612,39 @@ fn audit_detects_broken_game_rows_and_recovers_alternate_links() {
     assert!(page.games.contains_key(&19));
     assert_eq!(page.games.len(), 1);
     assert_eq!(page.broken, 2);
+}
+
+fn eligible_ids(body: &str) -> Option<std::collections::BTreeSet<u32>> {
+    let doc = Html::parse_fragment(body);
+    let list = Selector::parse(".booster_eligibility_results .booster_eligibility_games").ok()?;
+    let games = Selector::parse("li.booster_eligibility_game").ok()?;
+    let link = Selector::parse("a[href*='/gamecards/']").ok()?;
+    let mut ids = std::collections::BTreeSet::new();
+    let base = Url::parse("https://steamcommunity.com/").ok()?;
+    for row in doc.select(&list).next()?.select(&games) {
+        let href = row.select(&link).next()?.attr("href")?;
+        let url = base.join(href).ok()?;
+        if url.host_str() != Some("steamcommunity.com") {
+            return None;
+        }
+        let id = url
+            .path()
+            .rsplit_once("/gamecards/")?
+            .1
+            .trim_end_matches('/')
+            .parse::<u32>()
+            .ok()?;
+        if id == 0 {
+            return None;
+        }
+        ids.insert(id);
+    }
+    (!ids.is_empty()).then_some(ids)
+}
+#[test]
+fn booster_eligibility_requires_steam_list_and_valid_game_links() {
+    let html = r#"<div class="booster_eligibility_results"><ul class="booster_eligibility_games"><li class="booster_eligibility_game"><a href="/id/test/gamecards/42/">game</a></li></ul></div>"#;
+    assert!(eligible_ids(html).unwrap().contains(&42));
+    assert!(eligible_ids(&html.replace("/42/", "/bad/")).is_none());
+    assert!(eligible_ids("login").is_none());
 }

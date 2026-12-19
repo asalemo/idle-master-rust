@@ -30,7 +30,7 @@ Verify the downloaded package against the signed `SHA256SUMS.txt` manifest. The 
 
 ## Updates and rollback
 
-If you use 2.1.0 or earlier, [install 2.2.0 manually](https://github.com/asalemo/idle-master-rust/releases/tag/v2.2.0) once. Keep the original installation or extracted portable folder.
+If you use 2.1.0 or earlier, [install 2.3.0 manually](https://github.com/asalemo/idle-master-rust/releases/tag/v2.3.0) once. Keep the original installation or extracted portable folder.
 
 1. Open **Settings → Updates** and enable **Automatically check for updates**. This option is off by default. Idle Master checks once per launch after the first successful badge scan. Use **Check now** to check immediately.
 2. Choose **Download** and confirm. Your queue continues while the app downloads and verifies the update.

@@ -1,4 +1,4 @@
-# Idle Master Rust 2.2.0
+# Idle Master Rust 2.3.0
 
 [Français](#français) · [English](#english)
 
@@ -24,7 +24,7 @@ Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
 
-**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.2.0-linux-x64.AppImage` puis `./IdleMaster-2.2.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
+**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.3.0-linux-x64.AppImage` puis `./IdleMaster-2.3.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
 
 ### Langue, affichage et mises à jour
 
@@ -59,6 +59,14 @@ Choisissez **Diagnostics** sur l’écran de connexion. L’application contrôl
 **Arrière-plan.** Le bouton de réduction masque la fenêtre après création de l’icône. Utilisez son menu pour rouvrir ou quitter. Relancer le programme réaffiche aussi la fenêtre. Fermer normalement termine le passage. Par défaut, le démarrage à la connexion ouvre uniquement l’application. La reprise à l’ouverture est un choix distinct.
 
 **Données locales.** L’historique facultatif regroupe uniquement les totaux quotidiens confirmés sur cet appareil, tous comptes confondus. Désactivez-le ou utilisez **Effacer l’historique** pour le supprimer. Les journées de plus de 30 jours sont écartées à l’ouverture ou à la prochaine écriture. Les notifications omettent les jeux et le compte. Le système peut les conserver. L’inventaire reste en mémoire pendant le passage.
+
+### Comprendre un passage sans carte
+
+Dans **Catalogue**, utilisez le bouton de chargement des jeux du compte lorsque la file est arrêtée. Filtrez les jeux installés, puis ouvrez une ligne pour consulter le badge. Un compteur à zéro épuise les cartes normales. Un tiret indique une valeur inconnue. Vérifiez le badge individuellement en cas de doute. Demandez la liste des boosters pour voir les jeux dont Steam confirme l’éligibilité. La distribution est aléatoire.
+
+Dans les statistiques, le bilan suit les jeux dans l’ordre du passage. Comparez les baisses du badge, les confirmations dans l’inventaire et le temps de jeu indiqué par Steam. Si la vérification d’inventaire est activée, le moteur la relance aussi au premier relevé après dix minutes sans baisse. Un achat ou un échange peut expliquer une nouvelle carte sans baisse.
+
+Dans **Diagnostics**, consultez le dernier contrôle et sélectionnez le texte du rapport anonymisé pour le copier avant de fermer ou de démarrer un nouveau passage. Il reste en mémoire. Après trois rotations sans gain, vérifiez la connexion et le suivi Steam. Les profils équilibré et grande bibliothèque peuvent avancer après trois contrôles sans suivi et un temps Steam inchangé au-delà de sa précision, au minimum quinze minutes. Un retard de Steam reste possible.
 
 ### Rotation et statistiques
 
@@ -120,7 +128,7 @@ Choose any of ten languages using the gear icon. The interface switches immediat
 
 Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. From 2.2.0 onward, choose **Download** and confirm to prepare a newer stable release. The queue keeps running. Wait for confirmation, quit completely (minimizing is not enough), then reopen the same shortcut. Your original installation remains the entry point. Verified packages live in `.idle-master-updates` under your home folder. Keep the original folder, even for portable builds. Preferences and saved sessions remain in place. If verification fails, the current version stays active. If startup fails before confirmation, the launcher tries the previous version. Versions older than 2.2.0 require a one-time manual upgrade. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
-**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.2.0-linux-x64.AppImage`, then `./IdleMaster-2.2.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
+**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.3.0-linux-x64.AppImage`, then `./IdleMaster-2.3.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
 
 ### Diagnostics without signing in
 
@@ -163,6 +171,14 @@ Open **Diagnostics → Library audit** and choose **Include account games** to c
 **Finish with current results** keeps completed checks. The optional cache saves each confirmed counter for ten minutes. Temporary network failures retry the affected request. Rate limits allow up to two waits of at most 120 seconds each. If Steam asks for longer, try again later.
 
 After the list loads, the progress bar tracks individual checks. Idle Master spaces out requests and checks all non-private games with unclear counters. **Diagnostics** shows confirmed counters, remaining unknowns and deferred checks. **Check counters** runs a full pass. Zero removes a game from the queue. Unreadable counts remain unknown and do not enter the total. Starting a pass rechecks missing counts only for selected games.
+
+### Investigate a pass without drops
+
+Open **Catalog** while the queue is stopped and load the account library. Filter by installation and select a game to inspect its badge. Zero means no regular drops remain. A dash means unknown. Check the badge individually if necessary. Request booster eligibility to see positive matches from Steam. Boosters are awarded randomly.
+
+In statistics, compare badge decreases, inventory confirmations and Steam playtime in queue order. With inventory checks enabled, the engine also checks at the first reading after ten minutes without a decrease. Trades and purchases can produce new cards without a badge change.
+
+In **Diagnostics**, review the last observation and select the anonymous report to copy it before closing or starting another pass. It stays in memory. After three stalled games without drops, check connectivity and Steam tracking. Balanced and large library profiles can rotate early after three negative tracking samples and unchanged Steam time beyond its reporting precision, at least fifteen minutes. Steam updates can be delayed.
 
 ### Rotation and statistics
 

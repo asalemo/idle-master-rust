@@ -203,3 +203,19 @@ mod tests {
         );
     }
 }
+
+pub fn early_rotation(mode: &str, clock: &str, misses: u32, elapsed: Duration) -> bool {
+    matches!(mode, "balanced" | "large")
+        && clock == "clockStale"
+        && misses >= 3
+        && elapsed.as_secs() >= 900
+}
+
+#[test]
+fn early_rotation_requires_both_signals_and_respects_manual_timeouts() {
+    let elapsed = Duration::from_secs(900);
+    assert!(early_rotation("balanced", "clockStale", 3, elapsed));
+    assert!(!early_rotation("manual", "clockStale", 3, elapsed));
+    assert!(!early_rotation("large", "clockUnknown", 4, elapsed));
+    assert!(!early_rotation("balanced", "clockStale", 2, elapsed));
+}

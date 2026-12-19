@@ -488,8 +488,10 @@ pub fn start_with(
         .transpose()?;
     let pending = remember.then(|| value.clone());
     let policy = insights::options();
-    let lookup =
-        diagnose && !live && !remember && (policy["lookup"].is_number() || policy["owned"] == true);
+    let lookup = diagnose
+        && !live
+        && !remember
+        && (policy["lookup"].is_number() || policy["owned"] == true || policy["boosters"] == true);
     let (web, mut items, _) = badges::scan_with(lookup, value)?;
     let scope = insights::scope(web.id);
     if lookup {
@@ -497,9 +499,17 @@ pub fn start_with(
             return Err("Steam session changed. Refresh badges.");
         }
         let private = privacy(&web)?;
-        if policy["owned"] == true {
+        if policy["boosters"] == true {
+            let ids = web.eligibility().map(|mut ids| {
+                ids.retain(|id| !private.contains(id));
+                ids
+            });
+            event(json!({"type":"eligibility","ids":ids,"scope":scope}));
+        } else if policy["owned"] == true {
             let games = crate::library::owned(&web, &private);
-            event(json!({"type":"owned","games":games.ok(),"scope":scope}));
+            event(
+                json!({"type":"owned","games":games.ok(),"scope":scope,"installed":crate::activity::installed().map(|mut ids|{ids.retain(|id|!private.contains(id));ids})}),
+            );
         } else {
             let id = policy["lookup"]
                 .as_u64()
@@ -705,6 +715,9 @@ trait Engine {
         None
     }
     fn prepare(&self) {}
+    fn tracked(&self, _id: u32) -> Option<bool> {
+        None
+    }
     fn watch_activity(&self) -> bool {
         false
     }
@@ -781,6 +794,9 @@ impl Engine for Steam<'_> {
     }
     fn inventory(&self) -> Option<crate::inventory::Snapshot> {
         crate::inventory::read(self.0)
+    }
+    fn tracked(&self, id: u32) -> Option<bool> {
+        crate::activity::active(&self.2).map(|ids| ids.contains(&id))
     }
     fn watch_activity(&self) -> bool {
         true
@@ -906,6 +922,8 @@ fn drive_with(
     let mut active = Duration::ZERO;
     let mut drops = 0u64;
     let mut verified = 0u64;
+    let mut last_inventory = Duration::ZERO;
+    let mut streak = 0u32;
     let mut inventory = None;
     let mut need_baseline = engine.check_inventory();
     let mut pending = std::collections::VecDeque::from(queue.games);
@@ -943,6 +961,7 @@ fn drive_with(
         if need_baseline {
             need_baseline = false;
             inventory = engine.inventory();
+            last_inventory = engine.now();
             if !UI.load(Ordering::Relaxed) {
                 println!("Inventory baseline available: {}", inventory.is_some());
             }
@@ -1022,6 +1041,9 @@ fn drive_with(
             json!({"type":"started","id":app,"count":cards,"timeout":timeout.as_secs(),"playMinutes":playtime.map(|p|p.0),"idle":(start-changed).as_secs()}),
         );
         let mut unconfirmed = 0;
+        let mut unmatched = 0u64;
+        let mut missing_tracking = 0u32;
+
         let mut retry_inventory = false;
         loop {
             let elapsed = engine.now().saturating_sub(changed);
@@ -1046,7 +1068,9 @@ fn drive_with(
                 }
             }
             if SKIP.swap(0, Ordering::Relaxed) == app {
-                event(json!({"type":"skip","id":app,"reason":"manual"}));
+                event(
+                    json!({"type":"skip","id":app,"reason":"manual","gameSeconds":(prior+engine.now().saturating_sub(start)).as_secs(),"count":cards}),
+                );
                 break;
             }
             if engine.conflict(app) {
@@ -1097,6 +1121,17 @@ fn drive_with(
                 timeout = limit(prior + elapsed, earned);
             }
             let state = clock.observe(playtime, elapsed, progress);
+            let tracked = engine.tracked(app);
+            missing_tracking = if tracked == Some(false) && !progress {
+                missing_tracking.saturating_add(1)
+            } else {
+                0
+            };
+            let early = insights::early_rotation(mode, state, missing_tracking, elapsed);
+            if progress {
+                streak = 0
+            }
+
             println!(
                 "Observed drops: {earned} this game ({:.2}/h), {drops} this pass ({:.2}/h)",
                 rate(earned, prior + elapsed),
@@ -1104,50 +1139,68 @@ fn drive_with(
             );
             event(
                 json!({"type":"reading","id":app,"count":cards,"timeout":timeout.as_secs(),
-                "gameSeconds":(prior+elapsed).as_secs(),"clock":state,"playMinutes":playtime.map(|v|v.0),"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"seconds":session.as_secs(),"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
+                "gameSeconds":(prior+elapsed).as_secs(),"tracked":tracked,"clock":state,"playMinutes":playtime.map(|v|v.0),"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"seconds":session.as_secs(),"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
             );
             // A final card can reach the inventory just after its badge changes.
             // In that case make one bounded retry before leaving the game.
-            let attempts = if cards == 0 && retry_inventory { 2 } else { 1 };
-            for attempt in 0..attempts {
-                if unconfirmed == 0 || inventory.is_none() {
-                    break;
-                }
-                if attempt != 0 && !engine.wait(&mut handle, Duration::from_secs(3))? {
-                    return Ok(());
-                }
-                if engine.cancelled() || SKIP.load(Ordering::Relaxed) == app {
-                    break;
-                }
-                let Some(before) = inventory.as_mut() else {
-                    break;
-                };
-                let mut added = 0;
-                if let Some(after) = engine.inventory() {
-                    added = crate::inventory::received(before, &after, app, unconfirmed);
-                    // Remember already seen assets even if traded away and returned.
-                    before.extend(after);
-                    verified += added;
-                    unconfirmed -= added;
-                } else {
-                    inventory = None;
-                }
-                if engine.cancelled() {
-                    return Ok(());
-                }
+            // Poll independently even when the badge never changes. A new asset alone
+            // may be a trade or market purchase, so only matching decreases are confirmed.
+            let periodic = now.saturating_sub(last_inventory) >= Duration::from_secs(600)
+                || ((early || now.saturating_sub(changed) >= timeout)
+                    && now.saturating_sub(last_inventory) >= Duration::from_secs(180));
+            // A failed baseline must not disable verification for the entire queue.
+            // Never infer arrivals across a gap in inventory coverage.
+            if inventory.is_none() && engine.check_inventory() && periodic && !engine.cancelled() {
+                inventory = engine.inventory();
+                last_inventory = engine.now();
+                unmatched = 0;
+                unconfirmed = 0;
                 event(
-                    json!({"type":"inventory","id":app,"available":inventory.is_some(),"confirmed":verified,"added":added}),
+                    json!({"type":"inventory","id":app,"available":inventory.is_some(),"confirmed":verified,"added":0,"unmatched":0}),
                 );
-                if !UI.load(Ordering::Relaxed) {
-                    println!(
-                        "New cards seen in inventory: {verified} this pass. Inventory available: {}",
-                        inventory.is_some()
+            } else {
+                let attempts = if cards == 0 && retry_inventory { 2 } else { 1 };
+                for attempt in 0..attempts {
+                    if (unconfirmed == 0 && !periodic) || inventory.is_none() {
+                        break;
+                    }
+                    if attempt != 0 && !engine.wait(&mut handle, Duration::from_secs(3))? {
+                        return Ok(());
+                    }
+                    if engine.cancelled() || SKIP.load(Ordering::Relaxed) == app {
+                        break;
+                    }
+                    let Some(before) = inventory.as_mut() else {
+                        break;
+                    };
+                    last_inventory = engine.now();
+                    let mut added = 0;
+                    if let Some(after) = engine.inventory() {
+                        let arrivals = crate::inventory::received(before, &after, app, u64::MAX);
+                        unmatched = unmatched.saturating_add(arrivals);
+                        added = unconfirmed.min(unmatched);
+                        unmatched -= added;
+                        // Remember already seen assets even if traded away and returned.
+                        before.extend(after);
+                        verified += added;
+                        unconfirmed -= added;
+                    } else {
+                        inventory = None;
+                    }
+                    if engine.cancelled() {
+                        return Ok(());
+                    }
+                    event(
+                        json!({"type":"inventory","id":app,"available":inventory.is_some(),"confirmed":verified,"added":added,"unmatched":unmatched}),
                     );
+                    if !UI.load(Ordering::Relaxed) {
+                        println!(
+                            "New cards seen in inventory: {verified} this pass. Inventory available: {}",
+                            inventory.is_some()
+                        );
+                    }
+                    retry_inventory = false;
                 }
-                if !retry_inventory {
-                    unconfirmed = 0
-                }
-                retry_inventory = false;
             }
             if cards == 0 {
                 finished += 1;
@@ -1159,9 +1212,21 @@ fn drive_with(
                 idle.as_secs(),
                 timeout.as_secs()
             );
-            if idle >= timeout {
+            if idle >= timeout || early {
                 stalled += 1;
-                event(json!({"type":"stalled","id":app}));
+                if earned == 0 {
+                    streak += 1
+                } else {
+                    streak = 0
+                }
+                event(
+                    json!({"type":"stalled","id":app,"reason":if early{"untracked"}else{"timeout"},"idle":idle.as_secs(),"streak":streak}),
+                );
+                if streak >= 3 {
+                    event(
+                        json!({"type":"health","streak":streak,"tracked":tracked,"clock":state,"inventory":inventory.is_some()}),
+                    );
+                }
                 println!("AppID {app}: stalled, rotating.");
                 break;
             }
@@ -1499,6 +1564,7 @@ mod tests {
     #[derive(Default)]
     struct Fake {
         verify_inventory: bool,
+        missing_baseline: bool,
         inventory_reads: Cell<u32>,
         seconds: Cell<u64>,
         running: Rc<Cell<bool>>,
@@ -1516,7 +1582,10 @@ mod tests {
         fn inventory(&self) -> Option<crate::inventory::Snapshot> {
             let n = self.inventory_reads.get();
             self.inventory_reads.set(n + 1);
-            Some(if n == 2 {
+            if n == 0 && self.missing_baseline {
+                return None;
+            }
+            Some(if n == 3 {
                 [(99, 2)].into_iter().collect()
             } else {
                 Default::default()
@@ -1575,7 +1644,7 @@ mod tests {
         }
     }
     #[test]
-    fn inventory_reads_require_opt_in_and_a_drop_after_the_baseline() {
+    fn inventory_checks_include_an_independent_end_of_game_read() {
         let off = Fake::default();
         drive(&off, games(&[2]), Duration::from_secs(180)).unwrap();
         assert_eq!(off.inventory_reads.get(), 0);
@@ -1584,9 +1653,20 @@ mod tests {
             ..Fake::default()
         };
         drive(&on, games(&[4, 2]), Duration::from_secs(180)).unwrap();
-        assert_eq!(on.inventory_reads.get(), 3);
+        assert_eq!(on.inventory_reads.get(), 4);
         assert_eq!(on.seconds.get(), 243);
         assert!(!on.running.get());
+    }
+    #[test]
+    fn missing_inventory_baseline_is_retried_without_restarting() {
+        let fake = Fake {
+            verify_inventory: true,
+            missing_baseline: true,
+            ..Fake::default()
+        };
+        drive(&fake, games(&[4, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(fake.inventory_reads.get(), 4);
+        assert!(!fake.running.get());
     }
     #[test]
     fn handover_and_active_game_exclusion() {
