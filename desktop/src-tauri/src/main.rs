@@ -1,9 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod artwork;
 mod preflight;
 mod qr;
 #[path = "../../../src/session_sources.rs"]
 mod session_sources;
-mod artwork;
 mod system;
 mod updates;
 use serde_json::Value;
