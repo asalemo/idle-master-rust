@@ -1,6 +1,6 @@
 # Idle Master Rust
 
-[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) · [Français](docs/README.fr.md)
+[Downloads](https://github.com/asalemo/idle-master-rust/releases/latest) · [Wiki](https://github.com/asalemo/idle-master-rust/wiki/Home) · [Updates](https://github.com/asalemo/idle-master-rust/wiki/Updates) · [Library audit](https://github.com/asalemo/idle-master-rust/wiki/Library-audit) · [Français](docs/README.fr.md)
 
 Idle Master checks your Steam badges for games that still have trading cards left. It tells Steam you’re playing one of those games at a time, without downloading or opening the game itself. Keep the Steam client running.
 
@@ -26,9 +26,17 @@ To watch a rotation without waiting an hour, [try two games with a three-minute 
 
 Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu x64 DEB. The [installation guide](docs/GUIDE.md#english) also covers portable builds, Linux AppImage and checksum verification.
 
-**Updating from 2.1.0 or earlier** requires one manual download. From 2.2.0, use **Settings → Updates → Check now**. Confirm the download, let your queue finish and reopen the same shortcut after quitting. Keep the original installation. Updates use a separate folder in your user profile, including portable builds.
+Verify the downloaded package against the signed `SHA256SUMS.txt` manifest. The Windows build has no Authenticode signature and the macOS build is not notarized.
 
-Verify the downloaded package against `SHA256SUMS.txt` before installing. Windows and Linux builds are unsigned. The macOS build is not notarized.
+## Updates and rollback
+
+If you use 2.1.0 or earlier, [install 2.2.0 manually](https://github.com/asalemo/idle-master-rust/releases/tag/v2.2.0) once. Keep the original installation or extracted portable folder.
+
+1. Open **Settings → Updates** and enable **Automatically check for updates**. This option is off by default. Idle Master checks once per launch after the first successful badge scan. Use **Check now** to check immediately.
+2. Choose **Download** and confirm. Your queue continues while the app downloads and verifies the update.
+3. Wait for **Update ready**, quit completely and reopen the same shortcut. Check the version in **Settings**.
+
+If the new build fails before it confirms startup, the launcher tries the last working version, then the original installation. Rollback affects program files only. [Read about the 60-second timeout and rollback limits](https://github.com/asalemo/idle-master-rust/wiki/Updates).
 
 <details>
 <summary>Build from source, command-line usage and session storage</summary>
