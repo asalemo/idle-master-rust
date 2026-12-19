@@ -3,6 +3,7 @@ mod preflight;
 mod qr;
 #[path = "../../../src/session_sources.rs"]
 mod session_sources;
+mod artwork;
 mod system;
 mod updates;
 use serde_json::Value;
@@ -302,6 +303,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             execute,
+            artwork::steam_art,
             preflight::check_files,
             preflight::local_check,
             continue_queue,

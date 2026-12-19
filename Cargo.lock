@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "idle-master-cli"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "ctrlc",
  "keyring",

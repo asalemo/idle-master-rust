@@ -8,6 +8,10 @@ https://github.com/user-attachments/assets/26f74618-70e8-46d3-912d-349d350e8984
 
 *20-second demo with simulated games and account data.*
 
+## Steam artwork
+
+Open **Catalog** and choose **Include account games** while the queue is stopped. Select a title to inspect its badge. Idle Master checks Steam’s local cache and requests missing artwork from Steam. Turn off artwork in Settings to disable both.
+
 ## First run
 
 Sign in with Steam Guard or use your saved session. Click **Read badges**. Pick a game, choose **Select only this game**, then **Start**. The bottom bar shows which game is active and how long its counter has stayed the same.
@@ -30,7 +34,7 @@ Verify the downloaded package against the signed `SHA256SUMS.txt` manifest. The 
 
 ## Updates and rollback
 
-If you use 2.1.0 or earlier, [install 2.3.0 manually](https://github.com/asalemo/idle-master-rust/releases/tag/v2.3.0) once. Keep the original installation or extracted portable folder.
+If you use 2.1.0 or earlier, [install 2.3.1 manually](https://github.com/asalemo/idle-master-rust/releases/tag/v2.3.1) once. Keep the original installation or extracted portable folder.
 
 1. Open **Settings → Updates** and enable **Automatically check for updates**. This option is off by default. Idle Master checks once per launch after the first successful badge scan. Use **Check now** to check immediately.
 2. Choose **Download** and confirm. Your queue continues while the app downloads and verifies the update.

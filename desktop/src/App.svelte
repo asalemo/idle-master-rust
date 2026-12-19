@@ -1251,7 +1251,7 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.3.0</span>
+      <span>Idle Master · 2.3.1</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
@@ -1491,8 +1491,8 @@
     {#if view === 'settings'}
       <main class="page">{@render settingsView()}</main>
     {:else if view === 'catalogue'}
-      <main class="page"><section class="report">
-        <h1>{t.catalogue}</h1>
+      <main class="page" style="display:flex;flex-direction:column;padding-bottom:12px"><section style="display:flex;flex-direction:column;min-height:0;flex:1">
+        {#if !auditScope}<h1>{t.catalogue}</h1>{/if}
         {#if auditScope}
           <Audit {rows} {t} busy={!!job || unavailable || plan.scope !== auditScope} request={inspectLibrary}
               {broken} {partial} result={lookupResult} {postponed} {excluded} expanded {artwork} {boosterIds} {report}/>

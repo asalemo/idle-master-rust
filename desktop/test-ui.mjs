@@ -62,6 +62,13 @@ try {
       transformCallback: () => 1,
       unregisterCallback: () => {},
       invoke: async (cmd, args) => {
+        if (cmd === 'steam_art') {
+          if (args.id === 101 && args.kind === 'library_600x900')
+            return 'data:image/jpeg;base64,/9j/AA=='
+          if (args.id === 101 && args.kind === 'header')
+            return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+          return null
+        }
         if (cmd === 'local_check') {
           window.diagnostics = (window.diagnostics || 0) + 1
           return window.report || {library:true, running:2}
@@ -153,7 +160,7 @@ try {
         }
         if (args.policy?.lookup) return send({type:'lookup',scope:'a'.repeat(64),id:args.policy.lookup,count:0,detail:'confirmed'})
         if (args.policy?.boosters) return send({type:'eligibility',scope:'a'.repeat(64),ids:[505]})
-        if (args.policy?.owned) return send({type:'owned',installed:[505],scope:'a'.repeat(64),games:[{id:505,name:'Owned extra',detail:'unlisted'}]})
+        if (args.policy?.owned) return send({type:'owned',installed:[505,101,103,109],scope:'a'.repeat(64),games:[{id:505,name:'Owned extra',detail:'unlisted'}]})
         if (args.action === 'diagnose')
           send({ type: 'diagnosis', id: 9876, detail: 'missing', count: null })
         const ids = [101, 102, 103, 107, 108, 109, 110, 111]
@@ -181,7 +188,7 @@ try {
         }
         if (args.action === 'preview') {
           send({type:'parsed',broken:1})
-          send({type:'library',scope:'a'.repeat(64),rows:[{id:301,name:'Read only',detail:'complete',count:0},{id:302,detail:'hidden'}],hits:{}})
+          send({type:'library',scope:'a'.repeat(64),rows:[{id:301,name:'Read only',detail:'complete',count:0},{id:302,detail:'hidden'},...plan.map(({id,name,count})=>({id,name,count,detail:'ready'}))],hits:{}})
         }
         send({ type: 'plan', games, unknown: 1, private: 1, excluded: 0, running: window.running ?? 0,
           scope: 'a'.repeat(64), publicIds: ids, cached: Object.keys(args.policy?.counters ?? {}).length,
@@ -599,6 +606,7 @@ try {
   await click('Lire les badges')
   await shelf.first().waitFor()
   await page.locator('.book .fallback').first().waitFor()
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.book img.banner')).some(img => img.naturalWidth === 1))
   await audit('artwork unavailable')
   assert.deepEqual(await page.evaluate(() => [window.lastSource, window.saved, window.hasToken]), [
     'new',
@@ -820,7 +828,11 @@ try {
   await click(fr.checkBoosters)
   await page.locator('.entry').filter({hasText:'Owned extra'}).click()
   await page.locator('.info').filter({hasText:fr.eligible}).waitFor()
-  await page.locator('.info').filter({hasText:fr.onDisk}).waitFor()
+  await page.locator('.chosen .entry').filter({hasText:fr.onDisk}).waitFor()
+  await fits(780,550)
+  await capture('catalogue-small')
+  await fits(1150,760)
+  await capture('catalogue')
   await tab(fr.diag)
   await click(fr.check)
   await button(fr.start).waitFor()

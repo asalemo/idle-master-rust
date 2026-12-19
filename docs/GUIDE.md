@@ -1,4 +1,4 @@
-# Idle Master Rust 2.3.0
+# Idle Master Rust 2.3.1
 
 [Français](#français) · [English](#english)
 
@@ -24,7 +24,11 @@ Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
 
-**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.3.0-linux-x64.AppImage` puis `./IdleMaster-2.3.0-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
+**AppImage Linux x64.** Utilisez GTK 3, WebKitGTK 4.1, D-Bus et OpenSSL 3 sur le système hôte. Le coffre facultatif nécessite Secret Service. Après vérification du fichier, exécutez `chmod +x IdleMaster-2.3.1-linux-x64.AppImage` puis `./IdleMaster-2.3.1-linux-x64.AppImage`. Sans FUSE, ajoutez `--appimage-extract-and-run`. Ajoutez ensuite `--self-test` pour contrôler les bibliothèques et le moteur hors ligne sans ouvrir Steam. Les contrôles Debian 12 et Fedora 44 utilisent cette dernière commande.
+
+## Pochettes Steam
+
+Dans **Catalogue**, cliquez sur **Charger tous mes jeux** lorsque la file est arrêtée. Recherchez un jeu et cliquez sur son nom pour consulter son badge. Idle Master cherche les images dans le cache de Steam et sur ses serveurs. Vous pouvez désactiver **Afficher les pochettes Steam** dans les réglages.
 
 ### Langue, affichage et mises à jour
 
@@ -81,7 +85,7 @@ Dans **Diagnostics**, consultez le dernier contrôle et sélectionnez le texte d
 
 1. Vérifiez le mode proposé avant de cliquer sur **Lire les badges**. Windows propose la session Rust si son fichier existe, ou **C# 1.12** si elle est la seule disponible. Celle-ci reste en lecture seule. Sur macOS et Linux, une préférence indique que vous avez déjà utilisé la session mémorisée. Le coffre reste fermé au démarrage sauf si vous activez la lecture des badges ou la reprise de la file à l’ouverture.
 2. Steam vérifie la session choisie à la lecture. Si elle est absente ou refusée, sélectionnez une autre source, le QR code ou la saisie manuelle. L’application ne change jamais de source en cas d’erreur. Le bouton **Arrêter** interrompt la lecture.
-3. Dans **Diagnostics → Audit de la bibliothèque**, sélectionnez **Inclure les jeux du compte** pour comparer les badges aux jeux que Steam renvoie. Les titres privés restent masqués. Pour les retrouver, filtrez par jeux privés ou cherchez un AppID exact. Une absence de badge ne prouve pas qu’il reste zéro carte. Saisissez un AppID et cliquez sur **Vérifier cet AppID** pour une lecture directe, sans lancement ni changement de file. Si la liste du compte est indisponible, les résultats couvrent les badges et les installations locales détectées.
+3. Dans **Diagnostics → Vérifier un jeu**, sélectionnez **Charger tous mes jeux** pour comparer les badges aux jeux que Steam renvoie. Les titres privés restent masqués. Pour les retrouver, filtrez par jeux privés ou cherchez un AppID exact. Une absence de badge ne prouve pas qu’il reste zéro carte. Saisissez un AppID et cliquez sur **Vérifier le badge** pour une lecture directe, sans lancement ni changement de file. Si la liste du compte est indisponible, les résultats couvrent les badges et les installations locales détectées.
 
    Pendant la lecture, **Terminer avec ces résultats** garde les vérifications déjà faites. Le cache facultatif mémorise chaque compteur confirmé pendant dix minutes. Une interruption réseau temporaire relance la requête concernée. En cas de limitation, le moteur attend jusqu’à deux fois, avec un maximum de 120 s par attente. Si Steam demande davantage, réessayez plus tard.
 
@@ -122,13 +126,17 @@ Extract the inner ZIP or tar.gz into a fresh folder.
 
 If the installation is incomplete, extract everything together and choose **Check files**. This checks that the engine and Steamworks library are present and nonempty.
 
+## Steam artwork
+
+Open **Catalog** and choose **Include account games** while the queue is stopped. Select a title to inspect its badge. Idle Master checks Steam’s local cache and requests missing artwork from Steam. Turn off artwork in Settings to disable both.
+
 ### Language, browsing and updates
 
 Choose any of ten languages using the gear icon. The interface switches immediately. Above 100 games, the arrows change the page. Search, select matches and totals still cover the whole list. Click the current game in the bottom bar to return to its page.
 
 Use **Settings → Updates → Check now**. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. From 2.2.0 onward, choose **Download** and confirm to prepare a newer stable release. The queue keeps running. Wait for confirmation, quit completely (minimizing is not enough), then reopen the same shortcut. Your original installation remains the entry point. Verified packages live in `.idle-master-updates` under your home folder. Keep the original folder, even for portable builds. Preferences and saved sessions remain in place. If verification fails, the current version stays active. If startup fails before confirmation, the launcher tries the previous version. Versions older than 2.2.0 require a one-time manual upgrade. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
-**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.3.0-linux-x64.AppImage`, then `./IdleMaster-2.3.0-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
+**Linux x64 AppImage.** The host provides GTK 3, WebKitGTK 4.1, D-Bus and OpenSSL 3. Optional storage needs Secret Service. After verification, run `chmod +x IdleMaster-2.3.1-linux-x64.AppImage`, then `./IdleMaster-2.3.1-linux-x64.AppImage`. Without FUSE, append `--appimage-extract-and-run`. Append `--self-test` to check libraries and the offline engine without starting Steam. The Debian 12 and Fedora 44 checks use this command.
 
 ### Diagnostics without signing in
 

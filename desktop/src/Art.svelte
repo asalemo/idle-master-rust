@@ -3,20 +3,42 @@
   export let enabled
   export let wide = false
   export let small = false
-  let failed = false
+  import { invoke } from '@tauri-apps/api/core'
+  import { sources } from './artwork.js'
+  import { onDestroy } from 'svelte'
+  let src = '', icon = false, banner = false, generation = 0
   $: id = game.id
-  $: src = enabled && Number.isInteger(id) && id > 0
-      ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' +
-        id +
-        '/' +
-        (wide ? 'library_hero' : 'library_600x900') +
-        '.jpg'
-      : ''
-  $: if (src) failed = false
+  $: load(id, wide, enabled)
+  onDestroy(() => generation++)
+
+  function load(app, landscape, show) {
+    const ticket = ++generation
+    src = ''
+    if (!show) return
+    const queue = sources(app, landscape)
+    async function next() {
+      while (ticket === generation && queue.length) {
+        const candidate = queue.shift()
+        const url = candidate.local
+          ? await invoke('steam_art', {id:app,kind:candidate.kind}).catch(() => null)
+          : candidate.url
+        if (ticket !== generation) return
+        if (typeof url !== 'string' || !url) continue
+        icon = candidate.kind === 'icon'
+        banner = candidate.kind === 'header'
+        src = url
+        return
+      }
+      if (ticket === generation) src = ''
+    }
+    retry = next
+    next()
+  }
+  let retry
 </script>
 
 <span class="art" class:wide class:small aria-hidden="true" style:--tone={(id * 47) % 360}>
-  {#if src && !failed}
+  {#if src}
     {#key src}<img
         alt=""
         {src}
@@ -24,7 +46,7 @@
         decoding="async"
         crossorigin="anonymous"
         referrerpolicy="no-referrer"
-        on:error={() => (failed = true)}
+        class:banner class:icon on:error={retry}
       />{/key}
   {:else}
     <span class="fallback">{(game.name || String(id)).slice(0, 2).toUpperCase()}</span>
@@ -47,6 +69,8 @@
     display: block;
     object-fit: cover;
   }
+  img.icon { object-fit: scale-down; }
+  img.banner { object-fit: contain; }
   .fallback {
     position: absolute;
     inset: 0;

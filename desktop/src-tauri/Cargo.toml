@@ -1,6 +1,6 @@
 [package]
 name = "idle-master-desktop"
-version = "2.3.0"
+version = "2.3.1"
 edition = "2024"
 license = "GPL-2.0-only"
 publish = false
@@ -33,3 +33,6 @@ minisign-verify = "0.3.2"
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"

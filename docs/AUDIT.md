@@ -1,6 +1,6 @@
-# Library audit · 2.2.0
+# Library audit · 2.3.1
 
-[Home](README.md) · [Français](AUDIT.fr.md) · [Version 2.2.0](https://github.com/asalemo/idle-master-rust/releases/tag/v2.2.0)
+[Home](README.md) · [Français](AUDIT.fr.md) · [Version 2.3.1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.3.1)
 
 ## Why is a game missing from the queue?
 
@@ -9,7 +9,7 @@ The library shows games Idle Master found. The queue includes only eligible game
 ## Find a game
 
 1. [Sign in to Steam](GUIDE.md#saved-sessions-and-counters) and let Idle Master read your badges. Diagnostics on the sign-in screen only checks the local system.
-2. Open **Diagnostics → Library audit**. **At last scan** means the list reflects the last scan.
+2. Open **Diagnostics → Library audit**. The list reflects the last scan.
 3. Choose **Include account games** to compare badges with games returned by Steam, including games without a detected badge. If the button is disabled during a pass, you can browse existing results and wait for the pass to finish.
 4. Search by part of the title or the exact AppID. To see all games with a particular reason, clear the search and select that reason in the **All** menu. Private games are hidden by default. Choose **Private games skipped** or search by exact AppID. Their titles stay hidden.
 5. To check a single game, enter its number in the **AppID** field and choose **Check this AppID**. The result appears separately. This check neither starts a game nor changes your queue. Private games and recognized sale badges remain excluded.

@@ -15,77 +15,127 @@
   $: matches = filterAudit(annotated,query,reason).filter(r =>
     disk === 'all' || (r.detail !== 'hidden' && (disk === 'eligible' ? boosterIds?.has(r.id) :
       disk === 'cards' ? r.count > 0 : r.installed === (disk === 'installed'))))
+  import { Search, ChevronDown } from '@lucide/svelte'
+  let list
+  $: ordered = expanded ? [...matches].sort((a,b) =>
+    Number(!a.name)-Number(!b.name) || (a.name || '').localeCompare(b.name || '')) : matches
+  $: visible = ordered.slice(0,limit)
+  function reset() {
+    limit = 50
+    selected = null
+    if (list) list.scrollTop = 0
+  }
 </script>
-<details bind:open={opened}>
-  <summary>{t.auditTitle} · {t.snapshot}</summary>
-  <div class="tools">
+
+{#if expanded}
+  <div class="top">
+    <h1>{t.catalogue} <small>{matches.length}</small></h1>
+    <button class="quiet" disabled={busy} on:click={() => request({boosters:true})}>{t.checkBoosters}</button>
     <button disabled={busy} on:click={() => request({owned:true})}>{t.loadOwned}</button>
-    {#if expanded}
-      <button disabled={busy} on:click={() => request({boosters:true})}>{t.checkBoosters}</button>
-    {/if}
-    <input aria-label="AppID" placeholder="AppID" inputmode="numeric" maxlength="10" bind:value={app} />
-    <button disabled={busy || !validApp(app)} on:click={() => request({lookup:Number(app)})}>{t.lookup}</button>
   </div>
+  {@render games()}
+{:else}
+  <details bind:open={opened}>
+    <summary>{t.auditTitle}</summary>
+    <div class="tools">
+      <button disabled={busy} on:click={() => request({owned:true})}>{t.loadOwned}</button>
+      <input aria-label="AppID" placeholder="AppID" inputmode="numeric" maxlength="10" bind:value={app} />
+      <button disabled={busy || !validApp(app)} on:click={() => request({lookup:Number(app)})}>{t.lookup}</button>
+    </div>
+    {@render games()}
+  </details>
+{/if}
+
+{#snippet games()}
   {#if partial}<p role="status">{t.partialLibrary}</p>{/if}
   {#if result}<p role="status">AppID {result.id} · {result.count == null ? labels[result.detail] : t.cards + ' · ' + result.count}</p>{/if}
-  {#if broken}<p>{t.badRows} · {broken}</p>{/if}
+  {#if broken && !expanded}<p>{t.badRows} · {broken}</p>{/if}
   <div class="tools">
-    <input type="search" aria-label={t.search} placeholder={t.search} bind:value={query} on:input={() => limit=50}/>
-    <select aria-label={t.byStatus} bind:value={reason} on:change={() => limit=50}>
-      <option value="all">{t.all}</option>
+    <label><Search size={17}/><input type="search" aria-label={t.search} placeholder={t.search} bind:value={query} on:input={reset}/></label>
+    <select aria-label={t.byStatus} bind:value={reason} on:change={reset}>
+      <option value="all">{t.byStatus}</option>
       {#each reasons as key}<option value={key}>{labels[key] || t.unknown}</option>{/each}
     </select>
     {#if expanded}
-      <select aria-label={t.catalogue} bind:value={disk} on:change={() => limit=50}>
+      <select aria-label={t.catalogue} bind:value={disk} on:change={reset}>
         <option value="all">{t.all}</option>
         <option value="installed">{t.onDisk}</option>
         <option value="absent">{t.offDisk}</option>
         <option value="cards">{t.cards}</option>
         <option value="eligible" disabled={!boosterIds}>{t.eligible}</option>
       </select>
-    {/if}
-    <strong>{matches.length}</strong>
+    {:else}<strong>{matches.length}</strong>{/if}
   </div>
-  <ul>
-    {#each matches.slice(0,limit) as row (row.id)}
-      <li>
+  {#if expanded && broken}<small class="missing">{t.badRows} · {broken}</small>{/if}
+  <div class="columns"><span>{t.game}</span><span>{t.byStatus}</span><span>{t.cards}</span></div>
+  <ul bind:this={list}>
+    {#each visible as row (row.id)}
+      <li class:chosen={selected === row.id}>
         {#if row.detail === 'hidden'}
-          <span>{t.hidden}</span>
+          <div class="private">{t.hidden}</div>
         {:else}
           <button class="entry" aria-expanded={selected === row.id} on:click={() => selected = selected === row.id ? null : row.id}>
-            {#if expanded}<span class="thumb"><Art game={row} enabled={artwork} small/></span>{/if}
-            <span>{row.name || ''} <small>AppID {row.id}</small></span>
+            <span class="title">
+              {#if expanded && artwork}<span class="thumb"><Art game={row} enabled small/></span>{/if}
+              <span>{row.name || 'AppID ' + row.id}
+              {#if row.installed != null}<small>{row.installed ? t.onDisk : t.offDisk}</small>{/if}</span>
+            </span>
+            <span class="state" class:ready={row.detail === 'ready'}>{labels[row.detail] || t.unknown}</span>
+            <strong class:hasCards={row.count > 0}>{row.count ?? '—'}</strong>
+            <ChevronDown size={16}/>
           </button>
-        {/if}
-        <span>{labels[row.detail] || t.unknown}{row.cached ? ' · ' + t.cache : row.source === 'confirmed' ? ' · ' + t.confirmed : ''}</span>
-        <strong title={t.cards}>{row.count ?? '—'}</strong>
-        {#if selected === row.id && row.detail !== 'hidden'}
-          {@const last = report.find(r => r.id === row.id)}
-          <div class="info">
-            {row.installed == null ? t.unchecked : row.installed ? t.onDisk : t.offDisk}
-            {#if row.minutes != null} · {row.minutes} {t.minute}{/if}
-            <p>{t.boosters} · {boosterIds?.has(row.id) ? t.eligible : t.unchecked}</p>
-            {#if row.count === 0}<p>{t.zeroCards} · {t.boosterRule}</p>{/if}
-            {#if last}<p>{t.sessionReport} · {t.earned} {last.earned} · {last.reason ? t[last.reason] : t.cards + ' ' + (last.count ?? '—')}</p>{/if}
-            {#if row.detail !== 'sales'}<button disabled={busy} on:click={() => request({lookup:row.id})}>{t.lookup}</button>{/if}
-          </div>
+          {#if selected === row.id}
+            {@const last = report.find(r => r.id === row.id)}
+            <div class="info">
+              <div>AppID {row.id}{#if row.minutes != null} · {row.minutes} {t.minute}{/if}
+                {#if row.cached} · {t.cache}{:else if row.source === 'confirmed'} · {t.confirmed}{/if}
+              </div>
+              <button disabled={busy || row.detail === 'sales'} on:click={() => request({lookup:row.id})}>{t.lookup}</button>
+              <div>{boosterIds?.has(row.id) ? t.eligible : t.boosters + ' · ' + t.unchecked}</div>
+              {#if row.count === 0}<p>{t.boosterRule}</p>{/if}
+              {#if last}<p>{t.sessionReport} · {t.earned} {last.earned} · {last.reason ? t[last.reason] : t.cards + ' ' + (last.count ?? '—')}</p>{/if}
+            </div>
+          {/if}
         {/if}
       </li>
-    {:else}<li>{t.empty}</li>{/each}
+    {:else}<li class="private">{t.empty}</li>{/each}
+    {#if matches.length > limit}<li><button on:click={() => limit+=50}>{t.more}</button></li>{/if}
   </ul>
-  {#if matches.length > limit}<button on:click={() => limit+=50}>{t.more}</button>{/if}
-</details>
+{/snippet}
 <style>
-  details { margin: 16px 0; border-block: 1px solid var(--edge); padding: 14px 0 }
-  summary { cursor:pointer; font-weight:600; color:var(--accent) }
-  .tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-  input,select {min-width:0;max-width:100%;padding:8px;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:5px}
-  input {flex:1 1 115px}
-  ul {padding:0;max-height:42vh;overflow:auto}
-  li {display:grid;grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) 3ch;gap:10px;padding:8px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
-  .entry {background:transparent;border:0;text-align:left;justify-content:flex-start;white-space:normal;height:auto;min-width:0;padding:0;gap:8px}
-  .entry span {min-width:0;overflow-wrap:anywhere}
-  .info {grid-column:1/-1;padding:10px;background:var(--bg)}
-  small, li > span:nth-child(2){color:var(--quiet);font-size:13px}
-  small {display:block}
+  details {margin:16px 0;border-block:1px solid var(--edge);padding:14px 0}
+  summary {cursor:pointer;font-weight:600;color:var(--accent)}
+  .top,.tools,label,.title {display:flex;gap:10px;align-items:center}
+  .top,.tools {flex-wrap:wrap}
+  h1 {margin:0 auto 0 0}
+  h1 small {display:inline;letter-spacing:normal;font-size:16px;margin-left:6px;font-weight:400}
+  .tools {margin:16px 0 8px}
+  label,input,select {min-width:0;max-width:100%;padding:9px;background:var(--pane);color:var(--ink);border:1px solid var(--edge);border-radius:6px}
+  label,input {flex:1 1 190px}
+  label {color:var(--quiet)}
+  label input {padding:0;border:none;background:none;outline:none}
+  label input::placeholder {color:var(--quiet);opacity:1}
+  label:focus-within {border-color:var(--accent)}
+  select {max-width:30%}
+  ul {padding:0;margin:0;overflow:auto;list-style:none;min-height:0;scrollbar-gutter:stable}
+  details ul {max-height:42vh}
+  li {border-bottom:1px solid var(--edge)}
+  .missing {font-size:13px;margin:0 0 6px}
+  .columns,.entry {display:grid;grid-template-columns:minmax(0,1fr) 27% 18% 18px;gap:12px;align-items:center;padding:9px 12px}
+  .columns {font-size:13px;border-bottom:1px solid var(--edge);overflow:auto;scrollbar-gutter:stable;flex:none}
+  .columns span:nth-child(3),strong {text-align:right}
+  .entry {background:transparent;border:0;text-align:left;white-space:normal;height:auto;width:100%;border-radius:0;font-weight:500;overflow-wrap:anywhere}
+  .entry:hover,.chosen {background:var(--pane)}
+  .chosen {box-shadow:inset 3px 0 var(--accent)}
+  .chosen .entry :global(svg.lucide-chevron-down) {transform:rotate(180deg)}
+  .title small {display:block;margin-top:3px}
+  small,.columns,.state,.info,.private {color:var(--quiet);font-weight:400}
+  .state,.info {font-size:14px}
+  .ready {color:var(--green)}
+  .hasCards {color:var(--accent);font-size:18px}
+  .info {display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 14px 16px}
+  .info button {grid-column:2;grid-row:1/3;align-self:center}
+  .info p {grid-column:1/-1;margin:4px 0;max-width:68ch}
+  .private {padding:14px}
+  .entry:focus-visible {outline-offset:-3px}
 </style>
